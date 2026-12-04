@@ -1105,6 +1105,42 @@ describe('CgateWebBridge', () => {
                 publishEventSpy.mockRestore();
             });
 
+            it('captures a comment-prefixed line for a configured application', () => {
+                bridge.settings.cbusRawEventLogApps = [56, 202];
+                const publishEventSpy = jest.spyOn(bridge.eventPublisher, 'publishEvent');
+                const line = '# lighting on //TestProject/254/56/7 #sourceunit=12 OID=abc';
+
+                bridge._processEventLine(line);
+
+                expect(publishSpy).toHaveBeenCalledWith('cbus/read/254/56/7/raw', line, expect.anything());
+                expect(publishEventSpy).not.toHaveBeenCalled();
+                publishEventSpy.mockRestore();
+            });
+
+            it('captures a comment-prefixed numeric trigger event once, without publishing it', () => {
+                bridge.settings.cbusRawEventLogApps = [202];
+                const publishEventSpy = jest.spyOn(bridge.eventPublisher, 'publishEvent');
+
+                bridge._processEventLine('# trigger event //TestProject/254/202/9 2');
+
+                const rawPublishes = publishSpy.mock.calls.filter((call) => call[0] === 'cbus/read/254/202/9/raw');
+                expect(rawPublishes).toHaveLength(1);
+                expect(publishEventSpy).not.toHaveBeenCalled();
+                publishEventSpy.mockRestore();
+            });
+
+            it('does not capture comment lines for applications that are not configured', () => {
+                bridge.settings.cbusRawEventLogApps = [202];
+
+                bridge._processEventLine('# lighting on //TestProject/254/56/7 #sourceunit=12');
+
+                expect(publishSpy).not.toHaveBeenCalledWith(
+                    expect.stringMatching(/\/raw$/),
+                    expect.anything(),
+                    expect.anything()
+                );
+            });
+
             it('parses a project name that ends in digits as the address, not the selector', () => {
                 bridge._processEventLine('# trigger max //MIDSTRM2026/254/202/2 #sourceunit=33');
 
