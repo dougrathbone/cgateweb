@@ -48,7 +48,9 @@
   "overrides": {
     "js-yaml": "5.5.0",
     "browserslist": "4.28.8",
-    "@humanfs/node": "0.16.8"
+    "@humanfs/node": "0.16.8",
+    "minimatch": "11.0.10",
+    "glob": "14.0.7"
   },
   "scripts": {
     "start": "node index.js",
