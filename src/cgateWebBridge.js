@@ -640,6 +640,9 @@ class CgateWebBridge {
         if (appLine.consumed) return;
 
         if (line.startsWith('#')) {
+            // Status-change-port traffic arrives as commands or comments, so a
+            // comment can still be a keypad press on a captured application.
+            this._publishRawEventCapture(line);
             this.logger.debug(`Ignoring comment from event port: ${redactCgateLine(line)}`);
             return;
         }
