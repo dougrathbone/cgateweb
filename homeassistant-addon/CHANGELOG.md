@@ -11,6 +11,16 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.40.7](https://github.com/dougrathbone/cgateweb/releases/tag/v1.40.7) - 2026-12-06
+
+### Fixed
+
+- **Raw capture now logs keypad lines that arrive as comments.** With raw event logging on for an application, lines such as trigger events were missed and are now captured. ([#172](https://github.com/dougrathbone/cgateweb/issues/172))
+
+### Changed
+
+- **Dependency updates, with no change to behaviour.** Updates the release action, the SQL library and type definitions, and clears development-tool security advisories.
+
 ## [1.40.6](https://github.com/dougrathbone/cgateweb/releases/tag/v1.40.6) - 2026-11-21
 
 ### Added
