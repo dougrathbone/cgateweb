@@ -1,3 +1,4 @@
+# check=skip=InvalidDefaultArgInFrom
 # Supplied per-arch by build.yaml. Supervisor warns that build.yaml is
 # deprecated in favour of declaring this here, but a Dockerfile ARG can only
 # carry one default, and the only multi-arch HA base image is amd64/arm64 —
