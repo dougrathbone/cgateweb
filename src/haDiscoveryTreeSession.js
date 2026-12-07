@@ -671,30 +671,12 @@ class _HaDiscoveryTreeSession {
 
             const duration = Date.now() - startTime;
             if (err) {
-                this.logger.error(`Error parsing TreeXML for network ${networkForTree} (took ${duration}ms): ${err.message || err}`, {
-                    xmlLength: treeXmlData.length,
-                    xmlPreview: treeXmlData.slice(0, 200),
-                    line: err.line,
-                    column: err.column
-                });
-                // Surface the parse failure to the retry mechanism so a malformed
-                // response from C-Gate (truncated, mid-restart, encoding glitch)
-                // doesn't leave discovery silently stuck. Same backoff budget as
-                // 401-on-tree applies; we'll PAUSE after the retry limit.
-                this._handleTreeRequestFailure(networkForTree, `parse error: ${err.message || err}`);
+                this._handleTreeParseError(err, networkForTree, treeXmlData, duration);
                 return;
             }
 
             this.logger.info(`Parsed TreeXML for network ${networkForTree} (took ${duration}ms)`);
 
-            // A network that exists in C-Gate but hasn't finished syncing
-            // its units yet returns an empty <Network></Network> (the
-            // network's State is still "new"). findNetworkData can't locate
-            // the network in that tree. Treat it as transient and retry with
-            // backoff rather than marking discovery ok with zero devices —
-            // otherwise no entities appear at startup until a manual gettree
-            // once the network has synced.
-            //
             // Mid-sync C-Gate also returns a tree containing ONLY the network
             // interface/management unit (Application 255, no groups) before
             // the load units sync. findNetworkData finds that network, but it
@@ -704,15 +686,7 @@ class _HaDiscoveryTreeSession {
             // treats a management-only tree as "still syncing" too.
             const networkData = findNetworkData(networkForTree, result);
             if (!networkData || !networkHasDeviceData(networkData)) {
-                if (typeof this.isNetworkInterfaceDown === 'function' && this.isNetworkInterfaceDown(networkForTree)) {
-                    this._deferTreeUntilInterfaceUp(networkForTree);
-                    return;
-                }
-                this.logger.info(
-                    `TreeXML for network ${networkForTree} contained no device data yet ` +
-                    `(only network-management units present — network still syncing?); scheduling a retry.`
-                );
-                this._handleTreeRequestFailure(networkForTree, 'empty tree - network not synced yet');
+                this._retryUnsyncedTree(networkForTree);
                 return;
             }
 
@@ -734,6 +708,45 @@ class _HaDiscoveryTreeSession {
         } finally {
             this._parsingNetworks.delete(networkForTree);
         }
+    }
+
+    /**
+     * Logs a TreeXML parse failure and hands it to the retry mechanism, so a
+     * malformed response from C-Gate (truncated, mid-restart, encoding glitch)
+     * doesn't leave discovery silently stuck. Same backoff budget as
+     * 401-on-tree applies; we'll PAUSE after the retry limit.
+     * @private
+     */
+    _handleTreeParseError(err, networkForTree, treeXmlData, duration) {
+        this.logger.error(`Error parsing TreeXML for network ${networkForTree} (took ${duration}ms): ${err.message || err}`, {
+            xmlLength: treeXmlData.length,
+            xmlPreview: treeXmlData.slice(0, 200),
+            line: err.line,
+            column: err.column
+        });
+        this._handleTreeRequestFailure(networkForTree, `parse error: ${err.message || err}`);
+    }
+
+    /**
+     * A network that exists in C-Gate but hasn't finished syncing its units
+     * yet returns an empty <Network></Network> (the network's State is still
+     * "new"), or only its management unit. Treat it as transient and retry with
+     * backoff rather than marking discovery ok with zero devices — otherwise no
+     * entities appear at startup until a manual gettree once the network has
+     * synced. When the interface itself is down, wait for it to come back up
+     * instead of burning retries.
+     * @private
+     */
+    _retryUnsyncedTree(networkForTree) {
+        if (typeof this.isNetworkInterfaceDown === 'function' && this.isNetworkInterfaceDown(networkForTree)) {
+            this._deferTreeUntilInterfaceUp(networkForTree);
+            return;
+        }
+        this.logger.info(
+            `TreeXML for network ${networkForTree} contained no device data yet ` +
+            `(only network-management units present — network still syncing?); scheduling a retry.`
+        );
+        this._handleTreeRequestFailure(networkForTree, 'empty tree - network not synced yet');
     }
 
     /**
