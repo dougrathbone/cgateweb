@@ -4,6 +4,10 @@
 # Main entrypoint - delegates to s6 services for both modes
 # ==============================================================================
 
+# Not -e: bashio::config returns non-zero for an unset key, and this entrypoint
+# has to reach `exec sleep infinity` to keep the container up.
+set -uo pipefail
+
 bashio::log.info "Starting C-Gate Web Bridge..."
 
 OPTIONS_FILE="/data/options.json"
