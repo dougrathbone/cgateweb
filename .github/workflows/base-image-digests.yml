@@ -1,0 +1,49 @@
+name: Base image digests
+
+# Dependabot refreshes the Dockerfile base digest but cannot read
+# homeassistant-addon/build.yaml, so this weekly job checks those five pins
+# against the registry. It fails when one has moved, and the summary gives the
+# command that fixes it. It does not open a PR itself: a PR pushed with
+# GITHUB_TOKEN does not start CI, so it could not be merged on its own.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 22.x
+
+      - name: Compare build.yaml digests with the registry
+        run: |
+          set +e
+          node tools/refresh-base-digests.js --check > check.log 2>&1
+          status=$?
+          cat check.log
+          if [ "$status" -ne 0 ]; then
+            {
+              echo "### Base image digests are stale"
+              echo ""
+              echo '```'
+              cat check.log
+              echo '```'
+              echo ""
+              echo "Run \`node tools/refresh-base-digests.js\` in a branch, then open a PR."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"

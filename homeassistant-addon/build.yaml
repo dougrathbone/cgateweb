@@ -1,6 +1,7 @@
 # Digests pin the exact base image bits so a silent :3.21 rebuild cannot
-# change what we ship. Refresh by resolving each tag's docker-content-digest
-# (registry HEAD) and updating the @sha256:… suffix; keep the tag for humans.
+# change what we ship. `node tools/refresh-base-digests.js` resolves each tag
+# to its current digest and rewrites the @sha256:… suffix; keep the tag for
+# humans. The base-image-digests workflow runs it with --check every week.
 build_from:
   aarch64: "ghcr.io/home-assistant/aarch64-base:3.21@sha256:5100b3a2e4741440e7bd587c124920fa3bf02287c4de3cb48aacef7049530ee1"
   amd64: "ghcr.io/home-assistant/amd64-base:3.21@sha256:995fc8a44059b3bac015603f63b56b1bf935c2227c5176823d9bb76b45fc2249"
