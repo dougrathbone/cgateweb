@@ -29,6 +29,7 @@ const SerialHandshakeRecovery = require('./serialHandshakeRecovery');
 const BridgeReadiness = require('./bridgeReadiness');
 const { MQTT_RETAINED_STATE_OPTIONS } = require('./constants');
 const { resolveSetting } = require('./config/schema');
+const { NetworkSyncCoordinator } = require('./networkSyncCoordinator');
 
 /**
  * Subsystem construction for CgateWebBridge. Mixed onto the prototype via
@@ -53,6 +54,9 @@ class _CgateWebBridgeBuild {
 
     /** @type {(line: string) => void} */
     _publishRawEventCapture;
+
+    /** @type {(message: string) => void} */
+    warn;
 
     /** @type {() => number} */
     _getAdaptiveQueueIntervalMs;
@@ -183,12 +187,17 @@ class _CgateWebBridgeBuild {
         // by the init service and by _resolveGetallNetworks; starts unset.
         this.discoveredNetworks = null;
 
-        // Post-sync (762) bookkeeping per network: when the last refresh ran,
-        // when the current burst of notifications started, how many distinct
-        // syncs have been reported since the last refresh, and the deferred-run
-        // timer. See _handleNetworkSyncComplete.
-        /** @type {Map<string, {lastRunAt: number, burstStartedAt: number, syncs: number, deferHandle: (NodeJS.Timeout|null)}>} */
-        this._networkSyncState = new Map();
+        // Collapses and defers the 762 network-sync notifications. Collaborators
+        // are read late because several are built after this point.
+        this.networkSyncCoordinator = new NetworkSyncCoordinator({
+            getSettings: () => this.settings,
+            logger: this.logger,
+            warn: (message) => this.warn(message),
+            getHaDiscovery: () => this.haDiscovery,
+            getInitializationService: () => this.initializationService,
+            getSecurityEventHandler: () => this.securityEventHandler,
+            getStateResyncCoordinator: () => this.stateResyncCoordinator
+        });
 
         // Web listen state is independent of C-Gate/MQTT readiness: a bind
         // failure must not mark the bridge unready, but it is reported on the
