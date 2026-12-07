@@ -11,6 +11,20 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.0](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.0) - 2026-12-07
+
+### Fixed
+
+- **A blank entry in the getall app periods option no longer stops the add-on from starting.**
+- **Keypad capture files no longer contain the C-Gate login password or emulated keypad key.** Lines are redacted before they are written, so captures are safe to share.
+
+### Changed
+
+- **Add-on port and interval defaults now come from the same schema as standalone settings.** No change in behaviour.
+- **The add-on startup script fails fast on unset variables and failed pipes.** Valid options behave as before.
+- **Discovery and network sync code is split into smaller units.** No change in behaviour.
+- **Base image digests are checked weekly, so security updates are not missed.**
+
 ## [1.40.7](https://github.com/dougrathbone/cgateweb/releases/tag/v1.40.7) - 2026-12-06
 
 ### Fixed
