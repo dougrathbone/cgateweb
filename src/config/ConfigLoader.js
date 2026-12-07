@@ -11,6 +11,12 @@ const { redactUrl } = require('../utils');
 
 const DEFAULT_MQTT_VALUES = ['core-mosquitto:1883', '127.0.0.1:1883', undefined, null, ''];
 
+// Add-on options treat 0 and empty as "not set" (the `||` they have always had).
+// The fallback comes from the schema so it cannot drift from the standalone default.
+function schemaOrDefault(value, key) {
+    return resolveSetting({ [key]: value || undefined }, key);
+}
+
 /**
  * Loads configuration from either settings.js (standalone) or 
  * Home Assistant addon options (/data/options.json)
@@ -146,8 +152,8 @@ class ConfigLoader {
             }
             config.cbusip = options.cgate_host;
         }
-        config.cbuscommandport = options.cgate_port || 20023;
-        config.cbuseventport = options.cgate_event_port || 20025;
+        config.cbuscommandport = schemaOrDefault(options.cgate_port, 'cbuscommandport');
+        config.cbuseventport = schemaOrDefault(options.cgate_event_port, 'cbuseventport');
         // Fall back to the schema default (CLIPSAL), not a hard-coded HOME —
         // config.yaml's options default still presents HOME for new add-on
         // installs; this path only runs when the option is absent/empty.
@@ -167,6 +173,8 @@ class ConfigLoader {
         }
 
         // MQTT settings
+        // The add-on's own Mosquitto defaults. Not the standalone default in the
+        // schema, which is localhost:1883, because the add-on runs next to HA's broker.
         config.mqtt = `${options.mqtt_host || 'core-mosquitto'}:${options.mqtt_port || 1883}`;
 
         applyAddonOptionMap(config, options);
@@ -209,7 +217,7 @@ class ConfigLoader {
             config.getall_app_periods = periods;
         }
 
-        config.messageinterval = options.message_interval || 200;
+        config.messageinterval = schemaOrDefault(options.message_interval, 'messageinterval');
 
         const validLevels = ['error', 'warn', 'info', 'debug', 'trace'];
         config.log_level = validLevels.includes(options.log_level) ? options.log_level : 'info';

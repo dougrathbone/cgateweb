@@ -359,6 +359,49 @@ describe('ConfigLoader', () => {
         });
     });
 
+    describe('add-on fallbacks come from the schema', () => {
+        const newLoader = () => new ConfigLoader({
+            environmentDetector: {
+                detect: () => ({ type: 'addon', isAddon: true, optionsPath: '/data/options.json' })
+            }
+        });
+        const { resolveSetting } = require('../src/config/schema');
+
+        it('uses the schema defaults for ports and message interval when options are absent', () => {
+            const config = newLoader()._convertAddonOptionsToSettings({ cgate_host: '192.168.1.100' });
+
+            expect(config.cbuscommandport).toBe(resolveSetting({}, 'cbuscommandport'));
+            expect(config.cbuseventport).toBe(resolveSetting({}, 'cbuseventport'));
+            expect(config.messageinterval).toBe(resolveSetting({}, 'messageinterval'));
+        });
+
+        it('treats 0 and null as unset for ports and message interval, as before', () => {
+            const config = newLoader()._convertAddonOptionsToSettings({
+                cgate_host: '192.168.1.100',
+                cgate_port: 0,
+                cgate_event_port: null,
+                message_interval: 0
+            });
+
+            expect(config.cbuscommandport).toBe(20023);
+            expect(config.cbuseventport).toBe(20025);
+            expect(config.messageinterval).toBe(200);
+        });
+
+        it('keeps explicitly configured values', () => {
+            const config = newLoader()._convertAddonOptionsToSettings({
+                cgate_host: '192.168.1.100',
+                cgate_port: 20123,
+                cgate_event_port: 20125,
+                message_interval: 500
+            });
+
+            expect(config.cbuscommandport).toBe(20123);
+            expect(config.cbuseventport).toBe(20125);
+            expect(config.messageinterval).toBe(500);
+        });
+    });
+
     describe('getall_app_periods mapping', () => {
         const newLoader = () => new ConfigLoader({
             environmentDetector: {
