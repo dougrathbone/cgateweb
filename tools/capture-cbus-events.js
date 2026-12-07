@@ -38,15 +38,22 @@ function nowIso() {
     return new Date().toISOString();
 }
 
-// `security emulate_keypad <address> <key>` — the key is one character of the
-// user's alarm PIN, and disarming sends one command per digit. This tool writes
-// every line to a file and tells the user to send that file to a maintainer, so
-// it must not capture the code (#51). Deliberately inlined rather than importing
-// src/utils: this script only uses node: builtins so it can be copied to a
-// machine that has no checkout.
-function redactKeypadKey(line) {
+// Same patterns as src/utils.js redactCgateLine. Deliberately inlined rather
+// than imported: this script only uses node: builtins so it can be copied to a
+// machine that has no checkout, so keep the two lists in step.
+//
+// `security emulate_keypad <address> <key>`: the key is one character of the
+// user's alarm PIN, and disarming sends one command per digit (#51).
+// `LOGIN <user> <password>`: C-Gate echoes failed auth on the command port.
+// Both go into a file the user is asked to send to a maintainer.
+const EMULATE_KEYPAD_KEY = /(security\s+emulate_keypad\s+\S+\s+)(\S+)/gi;
+const LOGIN_PASSWORD = /(login\s+\S+\s+)(\S+)/gi;
+
+function redactCapturedLine(line) {
     if (typeof line !== 'string' || !line) return line;
-    return line.replace(/(security\s+emulate_keypad\s+\S+\s+)(\S+)/gi, '$1***');
+    return line
+        .replace(EMULATE_KEYPAD_KEY, '$1***')
+        .replace(LOGIN_PASSWORD, '$1***');
 }
 
 function fileTimestamp() {
@@ -105,7 +112,7 @@ class Capture {
 
     record(source, data) {
         this.count += 1;
-        const safe = redactKeypadKey(data);
+        const safe = redactCapturedLine(data);
         this.stream.write(`${nowIso()}\t${source}\t${safe}\n`);
         // Compact console echo (truncate very long lines).
         const shown = safe.length > 160 ? `${safe.slice(0, 157)}...` : safe;
@@ -113,8 +120,9 @@ class Capture {
     }
 
     marker(text) {
-        this.stream.write(`\n=== MARKER @ ${nowIso()}: ${text} ===\n\n`);
-        stdout.write(`  >>>> marker saved: "${text}"\n`);
+        const safe = redactCapturedLine(text);
+        this.stream.write(`\n=== MARKER @ ${nowIso()}: ${safe} ===\n\n`);
+        stdout.write(`  >>>> marker saved: "${safe}"\n`);
     }
 
     close(reason) {
@@ -334,7 +342,11 @@ async function main() {
     });
 }
 
-main().catch((e) => {
-    stdout.write(`\nUnexpected error: ${e.stack || e.message}\n`);
-    process.exitCode = 1;
-});
+module.exports = { redactCapturedLine };
+
+if (require.main === module) {
+    main().catch((e) => {
+        stdout.write(`\nUnexpected error: ${e.stack || e.message}\n`);
+        process.exitCode = 1;
+    });
+}
