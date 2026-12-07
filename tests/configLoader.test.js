@@ -359,6 +359,54 @@ describe('ConfigLoader', () => {
         });
     });
 
+    describe('getall_app_periods mapping', () => {
+        const newLoader = () => new ConfigLoader({
+            environmentDetector: {
+                detect: () => ({ type: 'addon', isAddon: true, optionsPath: '/data/options.json' })
+            }
+        });
+        const convert = (options) => newLoader()._convertAddonOptionsToSettings({ cgate_host: '192.168.1.100', ...options });
+
+        it('flattens the add-on list of app_id/period_sec objects into a map keyed by string app id', () => {
+            const config = convert({
+                getall_app_periods: [{ app_id: 56, period_sec: 3600 }, { app_id: '203', period_sec: 300 }]
+            });
+
+            expect(config.getall_app_periods).toEqual({ '56': 3600, '203': 300 });
+        });
+
+        it('keeps a zero period, which disables polling for that app', () => {
+            const config = convert({ getall_app_periods: [{ app_id: 56, period_sec: 0 }] });
+
+            expect(config.getall_app_periods).toEqual({ '56': 0 });
+        });
+
+        it('skips entries missing app_id or period_sec, including null entries', () => {
+            const config = convert({
+                getall_app_periods: [
+                    null,
+                    { app_id: 56 },
+                    { period_sec: 60 },
+                    { app_id: 203, period_sec: 120 }
+                ]
+            });
+
+            expect(config.getall_app_periods).toEqual({ '203': 120 });
+        });
+
+        it('passes the standalone object form through with string keys', () => {
+            const config = convert({ getall_app_periods: { 56: 3600, 203: 0 } });
+
+            expect(config.getall_app_periods).toEqual({ '56': 3600, '203': 0 });
+        });
+
+        it('leaves getall_app_periods unset when the option is absent', () => {
+            const config = convert({});
+
+            expect(config.getall_app_periods).toBeUndefined();
+        });
+    });
+
     describe('add-on serial PC Interface option (issue #28)', () => {
         const newLoader = () => new ConfigLoader({
             environmentDetector: {
