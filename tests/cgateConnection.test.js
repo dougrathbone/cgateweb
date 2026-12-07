@@ -312,6 +312,59 @@ describe('CgateConnection', () => {
         });
     });
 
+    describe('backpressure edges', () => {
+        beforeEach(() => {
+            connection.connect();
+            mockSocket.emit('connect');
+            mockSocket.write.mockClear();
+        });
+
+        it('send refuses to write while the socket is congested', () => {
+            connection.isWritable = false;
+
+            const ok = connection.send('test command');
+
+            expect(ok).toBe(false);
+            expect(mockSocket.write).not.toHaveBeenCalled();
+        });
+
+        it('sendWithBackpressure reports failure without writing when not connected', async () => {
+            connection.connected = false;
+
+            await expect(connection.sendWithBackpressure('test command')).resolves.toBe(false);
+            expect(mockSocket.write).not.toHaveBeenCalled();
+        });
+
+        it('reports failure without a second write when the write throws', async () => {
+            mockSocket.write.mockImplementationOnce(() => {
+                throw new Error('EPIPE');
+            });
+            const errorSpy = jest.spyOn(connection.logger, 'error');
+
+            const ok = await connection.sendWithBackpressure('test command');
+
+            expect(ok).toBe(false);
+            expect(mockSocket.write).toHaveBeenCalledTimes(1);
+            expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Error writing'), expect.anything());
+        });
+
+        it('tears the connection down and emits an error when the initial EVENT/LOGIN write fails', () => {
+            const onError = jest.fn();
+            connection.on('error', onError);
+            const failure = new Error('EPIPE');
+            mockSocket.write.mockImplementation(() => {
+                throw failure;
+            });
+
+            mockSocket.emit('connect');
+
+            expect(connection.connected).toBe(false);
+            expect(connection.socket).toBeNull();
+            expect(mockSocket.destroy).toHaveBeenCalled();
+            expect(onError).toHaveBeenCalledWith(failure);
+        });
+    });
+
     describe('Socket event handlers', () => {
         beforeEach(() => {
             connection.connect();
