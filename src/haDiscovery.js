@@ -805,79 +805,25 @@ class HaDiscovery {
         if (!Array.isArray(units)) {
             units = [units];
         }
-
-        const lightingAppId = DEFAULT_CBUS_APP_LIGHTING;
-        const coverAppId = this.settings.ha_discovery_cover_app_id;
-        const switchAppId = this.settings.ha_discovery_switch_app_id;
-        const relayAppId = this.settings.ha_discovery_relay_app_id;
-        const pirAppId = this.settings.ha_discovery_pir_app_id;
-        const triggerAppId = this.settings.ha_discovery_trigger_app_id;
-        const hvacAppId = this.settings.ha_discovery_hvac_app_id;
-        const tiltAppId = this.settings.ha_discovery_cover_tilt_app_id;
-        const targetApps = [lightingAppId, coverAppId, switchAppId, relayAppId, pirAppId, triggerAppId, hvacAppId, tiltAppId].filter(Boolean).map(String);
+        const targetApps = this._discoveryTargetApps();
         this.discoveryCount = 0;
         this.labelStats = { custom: 0, treexml: 0, fallback: 0 };
 
         // Topic set is installed by _withDiscoveryRun so nested event-driven
         // publishers (unlisted groups) can reuse it instead of rolling their own.
 
-        // C-Gate TREEXML returns two formats depending on version/path:
-        //   Structured: unit.Application = [{ ApplicationAddress, Group: [{GroupAddress, Label}] }]
-        //   Flat:       unit.Application = "56, 255", unit.Groups = "103,104,105"
-        // groupsByApp maps appId -> Map<groupId, groupObject>
-        const groupsByApp = new Map();
-
-        units.forEach(unit => {
-            if (!unit) return;
-            collectUnitGroups(unit, groupsByApp, targetApps);
-        });
+        const groupsByApp = this._collectTreeGroups(units, targetApps);
 
         // A flat TREEXML unit exposes one shared Groups list for every application
         // it advertises. On keypads with a secondary Trigger Control application,
         // those are often lighting key assignments rather than trigger groups.
         // Project labels enumerate the actual trigger groups, so prefer that
         // authoritative list whenever it is available.
+        const triggerAppId = this.settings.ha_discovery_trigger_app_id;
         const droppedTriggerGroups = this._replaceTriggerGroupsFromLabels(networkId, triggerAppId, groupsByApp);
 
-        // Which unit types drive each group, so a group can be classified by its
-        // hardware instead of by its name (issues #38, #37). Run-scoped instance
-        // Run-scoped instance state, cleared in _withDiscoveryRun's finally like
-        // _labelSnapshot. Only built when the feature is on — it is pure cost
-        // otherwise, and with it off the classifier ignores the index anyway.
-        if (this.settings.ha_discovery_type_from_unit) {
-            const { index, unknownTypes: unknown } = collectUnitTypeData(networkData, targetApps);
-            this._unitTypeIndex = index;
-            // This runs before the caller's own unsynced-units check (which only
-            // decides whether to schedule a re-fetch), so a mid-sync tree does
-            // reach classification. An input unit whose <Groups> has synced
-            // while the load unit's has not looks input-only, and concluding
-            // binary_sensor there retracts a real load's light config. Hold that
-            // conclusion back until the tree is complete.
-            this._treeIncomplete = networkHasUnsyncedUnits(networkData);
-
-            // Only types on units that actually drive a discovered group are
-            // reported: the message asks users to report them so they can be
-            // classified, and a unit bound to no discovered application has
-            // nothing to classify. Logging those was noise on every run
-            // (gettree refreshes included) and drew issue reports about
-            // measurement-only units and interfaces.
-            if (unknown.length) {
-                this.logger.info(
-                    `Unit types not recognised for classification on network ${networkId}: ${unknown.join(', ')}. ` +
-                    'Groups driven only by these units keep their default type. ' +
-                    'Please report them on https://github.com/dougrathbone/cgateweb/issues/37'
-                );
-            }
-        }
-
-        for (const [appId, groupMap] of groupsByApp) {
-            const groups = Array.from(groupMap.values());
-            if (String(appId) === String(lightingAppId)) {
-                this._processLightingGroups(networkId, appId, groups);
-            } else {
-                this._processEnableControlGroups(networkId, appId, groups);
-            }
-        }
+        this._applyUnitTypeIndex(networkId, networkData, targetApps);
+        this._processTreeGroups(networkId, groupsByApp);
 
         // Groups that were only on the flat TREEXML list (keypad lighting
         // assignments copied onto the trigger application) are no longer
@@ -888,19 +834,128 @@ class HaDiscovery {
         // Supplement with labeled groups not found in TREEXML.
         // C-Gate's flat TREEXML format omits groups not assigned to specific units,
         // but labels.json may define groups that are valid and controllable.
-        this._supplementFromLabels(networkId, lightingAppId, groupsByApp);
+        this._supplementFromLabels(networkId, DEFAULT_CBUS_APP_LIGHTING, groupsByApp);
 
         // Security zones never appear in TREEXML at all (the security panel is
         // not a C-Bus unit with a <Groups> list); their labels live under
         // application 1, so announce one binary_sensor per labeled zone.
         this._supplementSecurityZonesFromLabels(networkId);
 
-        // Clear any previously published discovery topics for this network that were
-        // not republished in this run (device excluded or type changed since last run).
-        // Event-driven topics (native aircon climate, CNI connectivity) share the
-        // network unique-id prefix but are not produced by a tree run, so they are
-        // skipped here — otherwise a tree refresh would wrongly clear thermostats
-        // and connectivity sensors that are still valid.
+        this._clearStaleTreeTopics(networkId);
+        this.syncUnlistedGroupDiscovery();
+
+        // Merge the current run's topics into the session-wide set.
+        for (const topic of this._currentRunTopics) {
+            this._publishedTopics.add(topic);
+        }
+
+        this._logTreeDiscoverySummary(networkId, Date.now() - startTime);
+    }
+
+    /**
+     * Application IDs this run may discover, as strings. Anything else on a
+     * TREEXML unit is ignored when collecting groups.
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @returns {string[]}
+     * @private
+     */
+    _discoveryTargetApps() {
+        const s = this.settings;
+        return [
+            DEFAULT_CBUS_APP_LIGHTING,
+            s.ha_discovery_cover_app_id,
+            s.ha_discovery_switch_app_id,
+            s.ha_discovery_relay_app_id,
+            s.ha_discovery_pir_app_id,
+            s.ha_discovery_trigger_app_id,
+            s.ha_discovery_hvac_app_id,
+            s.ha_discovery_cover_tilt_app_id
+        ].filter(Boolean).map(String);
+    }
+
+    /**
+     * Groups from every unit, keyed by application. C-Gate TREEXML returns two
+     * formats depending on version/path:
+     *   Structured: unit.Application = [{ ApplicationAddress, Group: [{GroupAddress, Label}] }]
+     *   Flat:       unit.Application = "56, 255", unit.Groups = "103,104,105"
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @returns {Map<string, Map<string, *>>} appId -> Map<groupId, groupObject>
+     * @private
+     */
+    _collectTreeGroups(units, targetApps) {
+        const groupsByApp = new Map();
+        units.forEach(unit => {
+            if (!unit) return;
+            collectUnitGroups(unit, groupsByApp, targetApps);
+        });
+        return groupsByApp;
+    }
+
+    /**
+     * Records which unit types drive each group, so a group can be classified
+     * by its hardware instead of by its name (issues #38, #37). Run-scoped
+     * instance state, cleared in _withDiscoveryRun's finally like
+     * _labelSnapshot. Only built when the feature is on — it is pure cost
+     * otherwise, and with it off the classifier ignores the index anyway.
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @private
+     */
+    _applyUnitTypeIndex(networkId, networkData, targetApps) {
+        if (!this.settings.ha_discovery_type_from_unit) return;
+
+        const { index, unknownTypes: unknown } = collectUnitTypeData(networkData, targetApps);
+        this._unitTypeIndex = index;
+        // This runs before the caller's own unsynced-units check (which only
+        // decides whether to schedule a re-fetch), so a mid-sync tree does
+        // reach classification. An input unit whose <Groups> has synced
+        // while the load unit's has not looks input-only, and concluding
+        // binary_sensor there retracts a real load's light config. Hold that
+        // conclusion back until the tree is complete.
+        this._treeIncomplete = networkHasUnsyncedUnits(networkData);
+
+        // Only types on units that actually drive a discovered group are
+        // reported: the message asks users to report them so they can be
+        // classified, and a unit bound to no discovered application has
+        // nothing to classify. Logging those was noise on every run
+        // (gettree refreshes included) and drew issue reports about
+        // measurement-only units and interfaces.
+        if (unknown.length) {
+            this.logger.info(
+                `Unit types not recognised for classification on network ${networkId}: ${unknown.join(', ')}. ` +
+                'Groups driven only by these units keep their default type. ' +
+                'Please report them on https://github.com/dougrathbone/cgateweb/issues/37'
+            );
+        }
+    }
+
+    /**
+     * Hands each application's groups to its publisher: lighting groups to the
+     * light path, everything else to the enable-control path.
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @private
+     */
+    _processTreeGroups(networkId, groupsByApp) {
+        for (const [appId, groupMap] of groupsByApp) {
+            const groups = Array.from(groupMap.values());
+            if (String(appId) === String(DEFAULT_CBUS_APP_LIGHTING)) {
+                this._processLightingGroups(networkId, appId, groups);
+            } else {
+                this._processEnableControlGroups(networkId, appId, groups);
+            }
+        }
+    }
+
+    /**
+     * Clear previously published discovery topics for this network that were
+     * not republished in this run (device excluded or type changed since last
+     * run). Event-driven topics (native aircon climate, CNI connectivity) share
+     * the network unique-id prefix but are not produced by a tree run, so they
+     * are skipped here — otherwise a tree refresh would wrongly clear
+     * thermostats and connectivity sensors that are still valid.
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @private
+     */
+    _clearStaleTreeTopics(networkId) {
         const networkUniqueIdPrefix = `cgateweb_${networkId}_`;
         const isStaleTreeTopic = (topic) =>
             topic.includes(`/${networkUniqueIdPrefix}`) &&
@@ -916,15 +971,15 @@ class HaDiscovery {
                 this._publishedTopics.delete(topic);
             }
         }
+    }
 
-        this.syncUnlistedGroupDiscovery();
-
-        // Merge the current run's topics into the session-wide set.
-        for (const topic of this._currentRunTopics) {
-            this._publishedTopics.add(topic);
-        }
-
-        const duration = Date.now() - startTime;
+    /**
+     * Logs the outcome of a tree run and, when entities were published, tells
+     * the network-discovered hook so a retired getall poll can resume.
+     * @this {HaDiscovery & HaDiscoveryMixinMethods}
+     * @private
+     */
+    _logTreeDiscoverySummary(networkId, duration) {
         const { custom, treexml, fallback } = this.labelStats;
         if (this.discoveryCount === 0) {
             // The tree was accepted as synced (real units were present, so this is
