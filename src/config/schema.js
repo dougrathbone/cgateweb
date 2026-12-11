@@ -1005,8 +1005,8 @@ const SETTINGS_SCHEMA = {
         default: false,
         unit: 'none',
         exposure: 'both',
-        description: 'Allow writes to the label API with no authentication at all. Ignored unless the web server binds loopback; the add-on binds 0.0.0.0 for Ingress, so use an API key for any host-mapped port.',
-        reason: 'Security-sensitive unsafe override: anyone who can reach web_port can rewrite labels. The runtime also refuses the flag when bindHost is not loopback, so it cannot silently open the add-on host port.'
+        description: 'Skip authentication on every protected web route when no web_api_key is set: label writes, plus the labels, status, dashboard, areas and event-stream reads the bundled UI needs. Ignored unless the web server binds loopback; the add-on binds 0.0.0.0 for Ingress, so use an API key for any host-mapped port.',
+        reason: 'Security-sensitive unsafe override: anyone who can reach web_port can rewrite labels and read device, label and event data. The runtime also refuses the flag when bindHost is not loopback, so it cannot silently open the add-on host port.'
     },
     web_allowed_origins: {
         key: 'web_allowed_origins',

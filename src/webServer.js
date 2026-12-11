@@ -235,7 +235,10 @@ class WebServer {
                 + '(with web_allow_unauthenticated_mutations).'
             );
         } else if (!this.apiKey && this.allowUnauthenticatedMutations) {
-            this.logger.warn('Web API key not configured; mutating endpoints are unauthenticated due to explicit override.');
+            this.logger.warn(
+                'Web API key not configured; label writes and the status, dashboard, labels and event-stream reads '
+                + 'are unauthenticated due to explicit override.'
+            );
         } else if (!this.apiKey && !isLoopbackBindHost(this.bindHost)) {
             this.logger.warn(
                 `Web server is bound to ${this.bindHost} without a web_api_key. `
