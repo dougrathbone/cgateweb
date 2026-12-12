@@ -574,6 +574,23 @@ describe('CgateConnectionPool', () => {
             await smallPool.stop();
         });
 
+        it('finishes start() as soon as every refused connect fails, without waiting out connectionTimeout', async () => {
+            CgateConnection.mockImplementation(() => makeMockConnection({ failConnect: true }));
+            const refusedPool = new CgateConnectionPool('command', '192.168.1.100', 20023, {
+                ...mockSettings,
+                connectionPoolSize: 2,
+                connectionTimeout: 30000
+            });
+            const startedSpy = jest.fn();
+            refusedPool.on('started', startedSpy);
+
+            await refusedPool.start();
+
+            expect(startedSpy).toHaveBeenCalledWith({ healthy: 0, total: 2 });
+            expect(refusedPool.pendingReconnects.size).toBe(2);
+            await refusedPool.stop();
+        });
+
         it('clears the establishment timeout so a later timer fire cannot reject a live connection', async () => {
             CgateConnection.mockImplementation(() => makeMockConnection());
             const smallPool = new CgateConnectionPool('command', '192.168.1.100', 20023, {
