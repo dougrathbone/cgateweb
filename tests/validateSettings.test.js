@@ -44,6 +44,18 @@ describe('validate-settings', () => {
         expect(result.output).toMatch(/cbusip/);
     });
 
+    // The validator only warns about an unknown key and still exits 0, so a
+    // renamed setting in the example would ship silently. Every active export in
+    // the example must be a real setting; the example is the file new users copy.
+    it('uses only known setting names in the example', () => {
+        const { defaultSettings } = require('../src/defaultSettings');
+        const example = fs.readFileSync(EXAMPLE, 'utf8');
+        const activeKeys = [...example.matchAll(/^exports\.([A-Za-z_][A-Za-z0-9_]*)\s*=/gm)].map((m) => m[1]);
+        expect(activeKeys.length).toBeGreaterThan(0);
+        const unknown = activeKeys.filter((key) => !(key in defaultSettings));
+        expect(unknown).toEqual([]);
+    });
+
     it('accepts a settings file that would actually start the bridge', () => {
         const good = [
             "exports.cbusip = '192.168.1.5';",
