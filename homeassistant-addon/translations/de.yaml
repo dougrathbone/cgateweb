@@ -405,8 +405,10 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Unauthentifizierte Web-Schreibzugriffe erlauben (unsicher)
     description: >-
-      Schreibendpunkte ohne API-Schlüssel erlauben. Nur aktivieren, wenn Sie dem
-      Netzwerkzugang zu diesem Add-on vollständig vertrauen.
+      Schreibendpunkte sowie die Lesezugriffe auf Labels, Status, Dashboard,
+      Bereiche und Ereignisstream ohne API-Schlüssel erlauben. Deaktiviert
+      lassen, sofern Sie dem Netzwerkzugang zu diesem Add-on nicht vollständig
+      vertrauen.
   web_allowed_origins:
     name: Erlaubte Web-Ursprünge (CORS)
     description: >-

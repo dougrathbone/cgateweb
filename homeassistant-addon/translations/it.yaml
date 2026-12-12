@@ -408,8 +408,9 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Consenti scritture web non autenticate (non sicuro)
     description: >-
-      Consentire endpoint di scrittura senza chiave API. Mantenere disabilitato
-      a meno che non ci si fidi completamente dell'accesso di rete a questo
+      Consentire endpoint di scrittura e le letture di etichette, stato,
+      dashboard, aree e flusso eventi senza chiave API. Mantenere disabilitato a
+      meno che non ci si fidi completamente dell'accesso di rete a questo
       componente aggiuntivo.
   web_allowed_origins:
     name: Origini web consentite (CORS)
