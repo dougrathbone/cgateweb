@@ -1550,6 +1550,24 @@ const SETTINGS_SCHEMA = {
         description: 'Window in which an identical C-Gate command error is counted rather than logged again; the count rides on the next line that is logged. 0 logs every occurrence.',
         reason: 'A C-Bus network C-Gate cannot reach fails every command with the same error, thousands of lines of it, which buries the interface-state and sync events that explain why.'
     },
+    commandSessionEventCoalesceMs: {
+        key: 'commandSessionEventCoalesceMs',
+        type: 'number',
+        default: 1000,
+        unit: 'ms',
+        exposure: 'standalone',
+        description: 'Window in which a repeated C-Gate session opened or closed notice (803/804) is logged once. 0 logs every copy.',
+        reason: 'C-Gate sends these to every event-mode session, so each pooled command connection receives its own copy of a Toolkit connect or disconnect.'
+    },
+    networkCreatedCoalesceMs: {
+        key: 'networkCreatedCoalesceMs',
+        type: 'number',
+        default: 2000,
+        unit: 'ms',
+        exposure: 'standalone',
+        description: 'Window in which repeated C-Gate network-created notices (742) for one network trigger a single interface poll. 0 polls on every notice.',
+        reason: 'One 742 arrives per pooled command connection. Polling the interface once per copy adds commands to a link that is only just opening.'
+    },
     webDashboardMaxDevices: {
         key: 'webDashboardMaxDevices',
         type: 'number',

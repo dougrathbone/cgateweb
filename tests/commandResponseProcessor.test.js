@@ -503,6 +503,47 @@ describe('CommandResponseProcessor', () => {
             expect(sessionLogs).toHaveLength(1);
         });
 
+        it('logs every copy of a session notice when the configured window is 0', () => {
+            const unbatched = new CommandResponseProcessor({
+                eventPublisher: mockEventPublisher,
+                haDiscovery: mockHaDiscovery,
+                onObjectStatus: mockOnObjectStatus,
+                logger: mockLogger,
+                sessionEventCoalesceMs: 0
+            });
+            const payload = 'cmd17 - Host:/172.16.17.73 opened command interface from port: 56297';
+            unbatched._processCommandResponse('803', payload);
+            unbatched._processCommandResponse('803', payload);
+            unbatched._processCommandResponse('803', payload);
+
+            const sessionLogs = mockLogger.debug.mock.calls.filter((c) => String(c[0]).startsWith('C-Gate session opened:'));
+            expect(sessionLogs).toHaveLength(3);
+        });
+
+        it('logs a session notice again once the configured window has passed', () => {
+            const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1000);
+            try {
+                const windowed = new CommandResponseProcessor({
+                    eventPublisher: mockEventPublisher,
+                    haDiscovery: mockHaDiscovery,
+                    onObjectStatus: mockOnObjectStatus,
+                    logger: mockLogger,
+                    sessionEventCoalesceMs: 500
+                });
+                const payload = 'cmd17 - Host:/172.16.17.73 opened command interface from port: 56297';
+                windowed._processCommandResponse('803', payload);
+                nowSpy.mockReturnValue(1400);
+                windowed._processCommandResponse('803', payload);
+                nowSpy.mockReturnValue(1600);
+                windowed._processCommandResponse('803', payload);
+
+                const sessionLogs = mockLogger.debug.mock.calls.filter((c) => String(c[0]).startsWith('C-Gate session opened:'));
+                expect(sessionLogs).toHaveLength(2);
+            } finally {
+                nowSpy.mockRestore();
+            }
+        });
+
         it('should log other unhandled response codes at debug level', () => {
             processor._processCommandResponse('100', 'Info response');
             
