@@ -403,12 +403,14 @@ configuration:
       API-Schlüssel für Schreiboperationen im Label-Editor. Setzen Sie diesen,
       wenn Port 8080 über HA Ingress hinaus freigegeben wird.
   web_allow_unauthenticated_mutations:
-    name: Unauthentifizierte Web-Schreibzugriffe erlauben (unsicher)
+    name: Unauthentifizierten Webzugriff erlauben (unsicher)
     description: >-
-      Schreibendpunkte sowie die Lesezugriffe auf Labels, Status, Dashboard,
-      Bereiche und Ereignisstream ohne API-Schlüssel erlauben. Deaktiviert
-      lassen, sofern Sie dem Netzwerkzugang zu diesem Add-on nicht vollständig
-      vertrauen.
+      Wird von diesem Add-on ignoriert, da es für Ingress auf allen
+      Schnittstellen lauscht; gilt nur für eine eigenständige Installation, die
+      auf Loopback lauscht. Um Port 8080 freizugeben, stattdessen den
+      Web-API-Schlüssel setzen. Wo es gilt, öffnet es Label-Schreibzugriffe
+      sowie die Lesezugriffe auf Labels, Status, Dashboard, Bereiche und
+      Ereignisstream ohne Schlüssel.
   web_allowed_origins:
     name: Erlaubte Web-Ursprünge (CORS)
     description: >-

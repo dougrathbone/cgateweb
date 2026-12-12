@@ -378,11 +378,13 @@ configuration:
       API-nyckel för skrivoperationer i etikettredigeraren. Ställ in när port
       8080 exponeras utanför HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Tillåt oautentiserade webbskrivningar (osäkert)
+    name: Tillåt oautentiserad webbåtkomst (osäkert)
     description: >-
-      Tillåt skrivändpunkter samt läsning av etiketter, status, instrumentpanel,
-      områden och händelseström utan API-nyckel. Behåll inaktiverat om du inte
-      fullt ut litar på nätverksåtkomsten till detta tillägg.
+      Ignoreras av detta tillägg, som lyssnar på alla gränssnitt för Ingress;
+      gäller bara en fristående installation som lyssnar på loopback. Ange Web
+      API-nyckel i stället för att exponera port 8080. Där det gäller tillåter
+      det etikettskrivningar och läsning av etiketter, status, instrumentpanel,
+      områden och händelseström utan nyckel.
   web_allowed_origins:
     name: Tillåtna webbkällor (CORS)
     description: >-
