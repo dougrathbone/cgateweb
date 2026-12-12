@@ -378,11 +378,13 @@ configuration:
       API klíč pro zápisové operace v editoru štítků. Nastavte při vystavení
       portu 8080 mimo HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Povolit neautentizované webové zápisy (nebezpečné)
+    name: Povolit neautentizovaný webový přístup (nebezpečné)
     description: >-
-      Povolit zápisové endpointy a čtení štítků, stavu, přehledu, oblastí a
-      streamu událostí bez API klíče. Ponechte zakázané, pokud plně nedůvěřujete
-      síťovému přístupu k tomuto doplňku.
+      Tento doplněk jej ignoruje, protože pro Ingress naslouchá na všech
+      rozhraních; platí jen pro samostatnou instalaci naslouchající na loopback.
+      Chcete-li zpřístupnit port 8080, nastavte místo toho Web API klíč. Tam,
+      kde platí, povoluje bez klíče zápis štítků a čtení štítků, stavu,
+      přehledu, oblastí a streamu událostí.
   web_allowed_origins:
     name: Povolené webové zdroje (CORS)
     description: >-
