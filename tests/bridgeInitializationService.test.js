@@ -1385,6 +1385,18 @@ describe('BridgeInitializationService', () => {
             expect(sent('InterfaceState')).toHaveLength(3);
             svc.stop();
         });
+
+        it('polls on every network-created notice when the configured window is 0', async () => {
+            const { svc, sent } = setup({ networkCreatedCoalesceMs: 0 });
+            await svc.handleAllConnected();
+            expect(sent('InterfaceState')).toHaveLength(1);
+
+            svc.handleNetworkCreated('254');
+            svc.handleNetworkCreated('254');
+            svc.handleNetworkCreated('254');
+            expect(sent('InterfaceState')).toHaveLength(4);
+            svc.stop();
+        });
     });
 
     describe('stop', () => {
