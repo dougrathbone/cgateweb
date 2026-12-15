@@ -130,16 +130,22 @@ jobs:
   # The shared gate. Reported as "quality / <job name>" - those prefixed names
   # are what master's branch protection requires, so renaming this job breaks
   # every required check until the protection contexts are updated too.
+  #
+  # Also runs on the daily schedule, with the full suite and the image and
+  # integration legs. The daily run catches drift that no push triggers: an
+  # upstream action or base image change, a flaky test, or a bypassed branch
+  # protection. It costs about 20 runner-minutes a day against an unchanged
+  # master.
   quality:
     name: quality
     needs: changes
-    if: github.event_name != 'schedule'
+    if: ${{ always() && (github.event_name == 'schedule' || needs.changes.result == 'success') }}
     permissions:
       contents: read
       actions: write
     uses: ./.github/workflows/quality.yml
     with:
-      run-expensive: ${{ needs.changes.outputs.code == 'true' }}
+      run-expensive: ${{ github.event_name == 'schedule' || needs.changes.outputs.code == 'true' }}
       expensive-skip-reason: 'this change touches documentation only'
 
   # Cheap check that Schneider still serves exactly what the install script
