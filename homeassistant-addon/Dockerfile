@@ -27,7 +27,7 @@ RUN npm ci --omit=dev && \
 # ----------------------------------------------------------------------------
 # Runtime stage: only the packages the addon actually needs at runtime.
 # curl + unzip are kept because managed-mode's cont-init.d C-Gate installer
-# uses them; netcat-openbsd is used by the HEALTHCHECK.
+# uses them; netcat-openbsd is used by cgateweb-serial-diagnostics.
 # ----------------------------------------------------------------------------
 FROM $BUILD_FROM
 
@@ -100,12 +100,14 @@ LABEL \
     org.opencontainers.image.revision=${BUILD_REF} \
     org.opencontainers.image.version=${BUILD_VERSION}
 
-# Liveness probe: the cgateweb process always serves the C-Bus Labels web UI
-# on port 8080, so a successful TCP check means the Node.js bridge has booted.
-# start-period is generous because managed-mode first-boot downloads and
-# extracts C-Gate (potentially hundreds of MB on slow connections) before the
-# bridge even starts.
+# Liveness probe: an HTTP request to /healthz, not a TCP connect. The kernel
+# completes a TCP handshake even while the Node.js event loop is blocked, so a
+# connect-only check passes for a wedged bridge; an HTTP answer needs the loop
+# to respond. /healthz does not depend on C-Gate state, so a C-Gate outage
+# alone does not mark the container unhealthy. start-period is generous because
+# managed-mode first-boot downloads and extracts C-Gate (potentially hundreds
+# of MB on slow connections) before the bridge even starts.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
-    CMD nc -z 127.0.0.1 8080 || exit 1
+    CMD curl -fsS --max-time 5 http://127.0.0.1:8080/healthz >/dev/null || exit 1
 
 CMD [ "/run.sh" ]
