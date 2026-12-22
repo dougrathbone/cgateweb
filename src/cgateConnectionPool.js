@@ -305,6 +305,10 @@ class CgateConnectionPool extends EventEmitter {
                 clearTimeout(timeoutId);
                 cb();
             };
+            // A refused connect reports error then close almost immediately. Settling
+            // here lets start() proceed without waiting out connectionTimeout; the
+            // close handler still owns scheduling the retry.
+            const failEstablishment = (error) => finish(() => reject(error));
 
             // Connection event handlers
             connection.on('connect', () => {
@@ -321,6 +325,7 @@ class CgateConnectionPool extends EventEmitter {
                 const wasHealthy = this._removeHealthy(connection);
                 this.connectionInFlight.delete(connection);
                 this.emit('connectionLost', { index, connection, hadError });
+                failEstablishment(new Error(`Connection ${index} closed before it was established`));
                 this._signalIfPoolEmptied(wasHealthy);
 
                 // Attempt to reconnect if pool is still active
@@ -338,6 +343,7 @@ class CgateConnectionPool extends EventEmitter {
                 const wasHealthy = this._removeHealthy(connection);
                 this.connectionInFlight.delete(connection);
                 this.emit('connectionError', { index, connection, error });
+                failEstablishment(error);
                 this._signalIfPoolEmptied(wasHealthy);
             });
             
