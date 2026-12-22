@@ -246,7 +246,7 @@ configuration:
     description: 标签编辑器中写入操作的 API 密钥。在将端口 8080 暴露到 HA ingress 之外时设置此项。
   web_allow_unauthenticated_mutations:
     name: 允许未认证的 Web 写入（不安全）
-    description: 允许不带 API 密钥的写入端点。除非完全信任对此附加组件的网络访问， 否则保持禁用。
+    description: 允许不带 API 密钥的写入端点，以及标签、状态、仪表板、区域和事件流的读取。除非完全信任对此附加组件的网络访问，否则保持禁用。
   web_allowed_origins:
     name: 允许的 Web 来源（CORS）
     description: 用于浏览器访问的 CORS 允许列表。输入完整来源如 https://ha.example.com。留空以禁用跨域访问。
