@@ -318,19 +318,10 @@ class CgateConnectionPool extends EventEmitter {
             
             connection.on('close', (hadError) => {
                 this.logger.warn(`Pool connection ${index} closed ${hadError ? 'with error' : 'normally'}`);
-                const wasHealthy = this.healthyConnections.has(connection);
-                this._removeHealthy(connection);
+                const wasHealthy = this._removeHealthy(connection);
                 this.connectionInFlight.delete(connection);
                 this.emit('connectionLost', { index, connection, hadError });
-
-                // If losing this connection emptied the pool, surface it immediately
-                // instead of waiting up to healthCheckInterval for the next periodic
-                // check, so readiness/failover reacts promptly. Guarded on wasHealthy
-                // so startup connect failures (never-healthy) don't trigger it.
-                if (wasHealthy && this.healthyConnections.size === 0 && this.isStarted && !this.isShuttingDown) {
-                    this.logger.error('No healthy connections in pool!');
-                    this.emit('allConnectionsUnhealthy');
-                }
+                this._signalIfPoolEmptied(wasHealthy);
 
                 // Attempt to reconnect if pool is still active
                 if (!this.isShuttingDown) {
@@ -340,9 +331,14 @@ class CgateConnectionPool extends EventEmitter {
             
             connection.on('error', (error) => {
                 this.logger.error(`Pool connection ${index} error:`, { error });
-                this._removeHealthy(connection);
+                // An error (ECONNRESET when C-Gate drops the socket) arrives before
+                // the close and removes the connection here, so the close handler
+                // no longer sees it as healthy. The signal has to come from this
+                // path too, or the pool stays silent until the next health check.
+                const wasHealthy = this._removeHealthy(connection);
                 this.connectionInFlight.delete(connection);
                 this.emit('connectionError', { index, connection, error });
+                this._signalIfPoolEmptied(wasHealthy);
             });
             
             connection.on('data', (data) => {
@@ -437,10 +433,28 @@ class CgateConnectionPool extends EventEmitter {
     /**
      * Removes a connection from the healthy set and invalidates the cached array.
      * @private
+     * @returns {boolean} Whether the connection was in the healthy set.
      */
     _removeHealthy(connection) {
-        this.healthyConnections.delete(connection);
+        const wasHealthy = this.healthyConnections.delete(connection);
         this._healthyArray = null;
+        return wasHealthy;
+    }
+
+    /**
+     * Emits allConnectionsUnhealthy when removing a healthy connection left the
+     * pool empty, so readiness and failover react at once instead of waiting up
+     * to healthCheckInterval for the next periodic check. Guarded on wasHealthy
+     * so startup connect failures (never healthy) and a connection already
+     * removed by an earlier error do not signal again.
+     * @private
+     * @param {boolean} wasHealthy
+     */
+    _signalIfPoolEmptied(wasHealthy) {
+        if (wasHealthy && this.healthyConnections.size === 0 && this.isStarted && !this.isShuttingDown) {
+            this.logger.error('No healthy connections in pool!');
+            this.emit('allConnectionsUnhealthy');
+        }
     }
 
     /**
