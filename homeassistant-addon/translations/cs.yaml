@@ -41,7 +41,8 @@ configuration:
     description: >-
       Používá se pouze ve spravovaném režimu. "download" stáhne C-Gate
       automaticky. "upload" hledá zip soubor, který jste umístili do
-      /share/cgate/.
+      /share/cgate/. Vestavěné stahování je C-Gate 3.3.2; novější verze vyžadují
+      přihlášení u Schneider, proto pro ně použijte "upload".
   cgate_download_url:
     name: URL pro stažení C-Gate
     description: >-
@@ -61,6 +62,9 @@ configuration:
       přeinstalovat/aktualizovat C-Gate ze zdroje instalace (databáze projektu a
       konfigurace zůstanou zachovány); v režimu nahrávání můžete místo toho
       umístit novější zip do /share/cgate. Po aktualizaci ji opět vypněte.
+      Přeinstalace nikdy nenahradí novější nainstalovaný C-Gate starším, kromě
+      staršího zipu, který vložíte do /share/cgate se zdrojem instalace
+      "upload".
   cgate_log_max_mb:
     name: Maximální velikost protokolů C-Gate
     description: >-

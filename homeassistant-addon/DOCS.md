@@ -54,10 +54,10 @@ These settings only apply when `cgate_mode` is set to `managed`.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `cgate_install_source` | list | `download` | `download` fetches C-Gate from the official Clipsal URL. `upload` uses a zip file you place in `/share/cgate/`. |
+| `cgate_install_source` | list | `download` | `download` fetches C-Gate 3.3.2 from the official Clipsal URL; newer versions need a Schneider login and cannot be downloaded by the add-on. `upload` uses a zip file you place in `/share/cgate/`. |
 | `cgate_download_url` | string | (empty) | Override the default download URL for C-Gate. Leave empty to use the official Clipsal URL. |
 | `cgate_download_sha256` | string | (empty) | Optional SHA256 of the C-Gate zip. When set, download and upload installs fail on mismatch. Downloads from the built-in default URL are verified against a checksum pinned in the install script; setting this overrides that pin (the escape hatch if Clipsal re-releases the zip). Required for a custom `cgate_download_url`; uploads without it proceed with a log warning and no integrity check. |
-| `cgate_force_reinstall` | boolean | `false` | Reinstall/upgrade C-Gate from the install source on the next start. Once C-Gate is installed it is normally kept as is across restarts; turn this on to replace it (for example to move to a newer C-Gate version). Your project DBs and config are preserved. Turn it back off after the upgrade, or C-Gate reinstalls on every boot. |
+| `cgate_force_reinstall` | boolean | `false` | Reinstall/upgrade C-Gate from the install source on the next start. Once C-Gate is installed it is normally kept as is across restarts; turn this on to replace it (for example to move to a newer C-Gate version). Your project DBs and config are preserved. Turn it back off after the upgrade, or C-Gate reinstalls on every boot. It never replaces a newer installed C-Gate with the older built-in download (see below). |
 | `cgate_log_max_mb` | integer | `500` | Maximum total size in MiB for managed C-Gate file logs. The add-on checks every 15 minutes and removes the oldest closed log files first. |
 | `cgate_serial_device` | device | (empty) | **BETA — opt-in, field-tested with 5500PC and 5500PCU.** Dropdown of the serial devices detected on the HA host. Prefer a `/dev/serial/by-id/...` alias over a bare `/dev/ttyUSB0`: it survives replugging into another USB port. Hidden optional field; leave empty to disable. See "USB-serial PCI support" below. |
 | `cgate_external_clients` | list of objects | `[]` | Addresses allowed to connect to the managed C-Gate (for tools such as C-Bus Toolkit), each with an `address` and a `level` of `monitor`, `operate` or `program`. Empty means the add-on itself only. **C-Gate has no authentication on its ports** — see "Letting external clients reach managed C-Gate" below before using this. |
@@ -88,6 +88,15 @@ boot afterwards reloads each project from `/share/cgate/tag/` if a copy is
 there, because a newer C-Gate can start with no networks from the copy the old
 one wrote. C-Gate's previous copy is kept as
 `Projects/<NAME>/<NAME>.db.before-cgate-upgrade`.
+
+A reinstall does not move C-Gate backwards by accident. If the package it would
+install is older than the C-Gate already installed (for example the built-in
+3.3.2 download over a 3.7.1 you uploaded), the add-on logs a warning, keeps the
+installed C-Gate and leaves your project database alone. To go back to an older
+C-Gate on purpose, put that zip in `/share/cgate/`, set `cgate_install_source` to
+`upload`, and turn on `cgate_force_reinstall` for one restart. A deliberate
+downgrade keeps C-Gate's own project copy instead of reloading the one in
+`/share/cgate/tag/`.
 
 #### Managed C-Gate disk usage
 
