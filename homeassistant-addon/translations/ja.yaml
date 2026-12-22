@@ -286,8 +286,9 @@ configuration:
     description: ラベルエディタでの書き込み操作用の API キー。ポート 8080 を HA ingress 外に公開する場合に設定してください。
   web_allow_unauthenticated_mutations:
     name: 未認証の Web 書き込みを許可（安全でない）
-    description: API キーなしで書き込みエンドポイントを許可します。このアドオンへの ネットワークアクセスを完全に信頼している場合を除き、無効のままに
-      してください。
+    description: >-
+      API
+      キーなしで書き込みエンドポイントと、ラベル、ステータス、ダッシュボード、エリア、イベントストリームの読み取りを許可します。このアドオンへのネットワークアクセスを完全に信頼している場合を除き、無効のままにしてください。
   web_allowed_origins:
     name: 許可された Web オリジン（CORS）
     description: >-

@@ -288,7 +288,9 @@ configuration:
     description: 라벨 편집기의 쓰기 작업을 위한 API 키. 포트 8080을 HA ingress 외부에 노출할 때 설정하세요.
   web_allow_unauthenticated_mutations:
     name: 인증되지 않은 Web 쓰기 허용 (안전하지 않음)
-    description: API 키 없이 쓰기 엔드포인트를 허용합니다. 이 애드온에 대한 네트워크 액세스를 완전히 신뢰하지 않는 한 비활성화 상태를 유지하세요.
+    description: >-
+      API 키 없이 쓰기 엔드포인트와 라벨, 상태, 대시보드, 영역, 이벤트 스트림 읽기를 허용합니다. 이 애드온에 대한 네트워크
+      액세스를 완전히 신뢰하지 않는 한 비활성화 상태를 유지하세요.
   web_allowed_origins:
     name: 허용된 Web 오리진 (CORS)
     description: >-

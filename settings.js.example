@@ -150,7 +150,9 @@ exports.web_bind_host = '127.0.0.1';
 // exports.web_api_key = 'replace_with_a_long_random_key';
 
 // WARNING: enabling this lets ANYONE who can reach web_port modify your labels
-// without any authentication. Leave it off unless the port is fully isolated.
+// and read your labels, device status, dashboard and event stream without any
+// authentication. It only applies when web_bind_host is loopback. Leave it off
+// unless the port is fully isolated.
 // exports.web_allow_unauthenticated_mutations = true;
 
 // =============================================================================

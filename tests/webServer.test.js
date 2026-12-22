@@ -577,6 +577,33 @@ describe('WebServer', () => {
             await locked.close();
         });
 
+        it('opens the sensitive GET routes as well as writes when the unauthenticated override is on (loopback)', async () => {
+            const open = new WebServer({
+                port: 0,
+                bindHost: '127.0.0.1',
+                allowUnauthenticatedMutations: true,
+                labelLoader,
+                getStatus: () => ({ test: true })
+            });
+            await open.start();
+            const openPort = open._server.address().port;
+
+            const get = (urlPath) => new Promise((resolve, reject) => {
+                http.get({ hostname: '127.0.0.1', port: openPort, path: urlPath }, (res) => {
+                    res.resume();
+                    res.on('end', () => resolve(res.statusCode));
+                }).on('error', reject);
+            });
+
+            expect(await get('/api/labels')).toBe(200);
+            expect(await get('/api/status')).toBe(200);
+            expect(await get('/api/dashboard')).toBe(200);
+            expect(open._apiAuth.isMutatingRoute('/api/labels', 'PUT')).toBe(true);
+            expect(open._apiAuth.isAuthorized(mkReq({}, '127.0.0.1'))).toBe(true);
+
+            await open.close();
+        });
+
         it('allows sensitive GET routes via HA ingress headers without an API key', async () => {
             const BASE = '/api/hassio_ingress/abc123';
             const ingress = new WebServer({
@@ -1308,6 +1335,19 @@ describe('WebServer', () => {
                 getStatus: () => ({})
             });
             expect(console.warn).not.toHaveBeenCalledWith(expect.stringContaining('web_api_key'));
+        });
+
+        it('warns that reads are unauthenticated too when the override is enabled', () => {
+            console.warn.mockClear();
+            new WebServer({
+                labelLoader,
+                bindHost: '127.0.0.1',
+                allowUnauthenticatedMutations: true,
+                getStatus: () => ({})
+            });
+            expect(console.warn).toHaveBeenCalledWith(
+                expect.stringMatching(/label writes and the status, dashboard, labels and event-stream reads are unauthenticated/)
+            );
         });
 
         it('refuses allowUnauthenticatedMutations when bindHost is not loopback', () => {

@@ -375,7 +375,7 @@ Disable auto-discovery (`auto_discover_networks: false`) if:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `web_api_key` | password | (empty) | API key required for write operations (`PUT/PATCH/POST`) on label-management endpoints when accessed **directly** (not via Ingress). Requests through Home Assistant Ingress are already authenticated by HA and do not need this key. |
-| `web_allow_unauthenticated_mutations` | boolean | `false` | Unsafe override to allow write operations without authentication on the **directly-exposed** port. Not needed for the Ingress UI. |
+| `web_allow_unauthenticated_mutations` | boolean | `false` | Not honoured in the add-on: it only takes effect when the web server binds loopback, and the add-on binds all interfaces for Ingress. Use `web_api_key` for the directly exposed port. Not needed for the Ingress UI. |
 | `web_allowed_origins` | list | `[]` | Optional CORS allowlist of browser origins (e.g. `https://ha.example.com`). Empty disables cross-origin access. |
 | `web_mutation_rate_limit_per_minute` | integer | `120` | Per-client write rate limit for label mutation endpoints. |
 
