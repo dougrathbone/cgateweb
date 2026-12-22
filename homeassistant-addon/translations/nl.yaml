@@ -396,8 +396,9 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Ongeauthenticeerde webschrijfbewerkingen toestaan (onveilig)
     description: >-
-      Schrijf-endpoints zonder API-sleutel toestaan. Uitgeschakeld houden tenzij
-      u volledig vertrouwt op netwerktoegang tot deze add-on.
+      Schrijf-endpoints en de leesbewerkingen voor labels, status, dashboard,
+      gebieden en gebeurtenisstroom toestaan zonder API-sleutel. Uitgeschakeld
+      houden tenzij u volledig vertrouwt op netwerktoegang tot deze add-on.
   web_allowed_origins:
     name: Toegestane weborigines (CORS)
     description: >-

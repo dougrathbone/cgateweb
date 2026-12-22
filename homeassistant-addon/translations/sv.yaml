@@ -380,7 +380,8 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Tillåt oautentiserade webbskrivningar (osäkert)
     description: >-
-      Tillåt skrivändpunkter utan API-nyckel. Behåll inaktiverat om du inte
+      Tillåt skrivändpunkter samt läsning av etiketter, status, instrumentpanel,
+      områden och händelseström utan API-nyckel. Behåll inaktiverat om du inte
       fullt ut litar på nätverksåtkomsten till detta tillägg.
   web_allowed_origins:
     name: Tillåtna webbkällor (CORS)

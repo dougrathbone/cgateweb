@@ -389,8 +389,9 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Zezwól na nieuwierzytelnione zapisy web (niebezpieczne)
     description: >-
-      Zezwól na endpointy zapisu bez klucza API. Pozostaw wyłączone chyba że w
-      pełni ufasz dostępowi sieciowemu do tego dodatku.
+      Zezwól na endpointy zapisu oraz odczyt etykiet, stanu, pulpitu, obszarów i
+      strumienia zdarzeń bez klucza API. Pozostaw wyłączone, chyba że w pełni
+      ufasz dostępowi sieciowemu do tego dodatku.
   web_allowed_origins:
     name: Dozwolone źródła web (CORS)
     description: >-

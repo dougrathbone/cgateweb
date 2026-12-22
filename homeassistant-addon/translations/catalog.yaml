@@ -5566,56 +5566,39 @@ configuration:
       uk: Дозволити неавтентифіковані веб-записи (небезпечно)
     description:
       en: >-
-        Allow write endpoints without an API key. Keep disabled unless you fully
-        trust network access to this add-on.
+        Allow write endpoints, and the label, status, dashboard, area and event-stream reads, without an API key. Keep disabled unless you fully trust network access to this add-on.
       de: >-
-        Schreibendpunkte ohne API-Schlüssel erlauben. Nur aktivieren, wenn Sie
-        dem Netzwerkzugang zu diesem Add-on vollständig vertrauen.
+        Schreibendpunkte sowie die Lesezugriffe auf Labels, Status, Dashboard, Bereiche und Ereignisstream ohne API-Schlüssel erlauben. Deaktiviert lassen, sofern Sie dem Netzwerkzugang zu diesem Add-on nicht vollständig vertrauen.
       es: >-
-        Permitir endpoints de escritura sin clave API. Mantener deshabilitado a
-        menos que confíe plenamente en el acceso de red a este add-on.
+        Permitir endpoints de escritura, y las lecturas de etiquetas, estado, panel, áreas y flujo de eventos, sin clave API. Mantener deshabilitado a menos que confíe plenamente en el acceso de red a este add-on.
       fr: >-
-        Autoriser les endpoints d'écriture sans clé API. Garder désactivé sauf
-        si vous faites entièrement confiance à l'accès réseau de ce module.
+        Autoriser les endpoints d'écriture, ainsi que les lectures des étiquettes, de l'état, du tableau de bord, des zones et du flux d'événements, sans clé API. Garder désactivé sauf si vous faites entièrement confiance à l'accès réseau de ce module.
       it: >-
-        Consentire endpoint di scrittura senza chiave API. Mantenere
-        disabilitato a meno che non ci si fidi completamente dell'accesso di
-        rete a questo componente aggiuntivo.
+        Consentire endpoint di scrittura e le letture di etichette, stato, dashboard, aree e flusso eventi senza chiave API. Mantenere disabilitato a meno che non ci si fidi completamente dell'accesso di rete a questo componente aggiuntivo.
       nl: >-
-        Schrijf-endpoints zonder API-sleutel toestaan. Uitgeschakeld houden
-        tenzij u volledig vertrouwt op netwerktoegang tot deze add-on.
+        Schrijf-endpoints en de leesbewerkingen voor labels, status, dashboard, gebieden en gebeurtenisstroom toestaan zonder API-sleutel. Uitgeschakeld houden tenzij u volledig vertrouwt op netwerktoegang tot deze add-on.
       pt: >-
-        Permitir endpoints de escrita sem chave API. Manter desativado a menos
-        que confie totalmente no acesso de rede a este add-on.
+        Permitir endpoints de escrita e as leituras de rótulos, estado, painel, áreas e fluxo de eventos sem chave API. Manter desativado a menos que confie totalmente no acesso de rede a este add-on.
       ru: >-
-        Разрешить конечные точки записи без ключа API. Оставить отключённым,
-        если вы полностью не доверяете сетевому доступу к этому дополнению.
+        Разрешить конечные точки записи, а также чтение меток, состояния, панели, зон и потока событий без ключа API. Оставить отключённым, если вы полностью не доверяете сетевому доступу к этому дополнению.
       zh: >-
-        允许不带 API 密钥的写入端点。除非完全信任对此附加组件的网络访问， 否则保持禁用。
+        允许不带 API 密钥的写入端点，以及标签、状态、仪表板、区域和事件流的读取。除非完全信任对此附加组件的网络访问，否则保持禁用。
       ja: >-
-        API キーなしで書き込みエンドポイントを許可します。このアドオンへの ネットワークアクセスを完全に信頼している場合を除き、無効のままに
-        してください。
+        API キーなしで書き込みエンドポイントと、ラベル、ステータス、ダッシュボード、エリア、イベントストリームの読み取りを許可します。このアドオンへのネットワークアクセスを完全に信頼している場合を除き、無効のままにしてください。
       ko: >-
-        API 키 없이 쓰기 엔드포인트를 허용합니다. 이 애드온에 대한 네트워크 액세스를 완전히 신뢰하지 않는 한 비활성화 상태를
-        유지하세요.
+        API 키 없이 쓰기 엔드포인트와 라벨, 상태, 대시보드, 영역, 이벤트 스트림 읽기를 허용합니다. 이 애드온에 대한 네트워크 액세스를 완전히 신뢰하지 않는 한 비활성화 상태를 유지하세요.
       pl: >-
-        Zezwól na endpointy zapisu bez klucza API. Pozostaw wyłączone chyba że w
-        pełni ufasz dostępowi sieciowemu do tego dodatku.
+        Zezwól na endpointy zapisu oraz odczyt etykiet, stanu, pulpitu, obszarów i strumienia zdarzeń bez klucza API. Pozostaw wyłączone, chyba że w pełni ufasz dostępowi sieciowemu do tego dodatku.
       sv: >-
-        Tillåt skrivändpunkter utan API-nyckel. Behåll inaktiverat om du inte
-        fullt ut litar på nätverksåtkomsten till detta tillägg.
+        Tillåt skrivändpunkter samt läsning av etiketter, status, instrumentpanel, områden och händelseström utan API-nyckel. Behåll inaktiverat om du inte fullt ut litar på nätverksåtkomsten till detta tillägg.
       no: >-
-        Tillat skriveendepunkter uten API-nøkkel. Behold deaktivert med mindre
-        du fullt ut stoler på nettverkstilgangen til dette tillegget.
+        Tillat skriveendepunkter og lesing av etiketter, status, dashbord, områder og hendelsesstrøm uten API-nøkkel. Behold deaktivert med mindre du fullt ut stoler på nettverkstilgangen til dette tillegget.
       da: >-
-        Tillad skriveendepunkter uden API-nøgle. Behold deaktiveret medmindre du
-        fuldt ud stoler på netværksadgangen til denne tilføjelse.
+        Tillad skriveendepunkter og læsning af etiketter, status, dashboard, områder og hændelsesstrøm uden API-nøgle. Behold deaktiveret, medmindre du fuldt ud stoler på netværksadgangen til denne tilføjelse.
       cs: >-
-        Povolit zápisové endpointy bez API klíče. Ponechte zakázané pokud plně
-        nedůvěřujete síťovému přístupu k tomuto doplňku.
+        Povolit zápisové endpointy a čtení štítků, stavu, přehledu, oblastí a streamu událostí bez API klíče. Ponechte zakázané, pokud plně nedůvěřujete síťovému přístupu k tomuto doplňku.
       uk: >-
-        Дозволити кінцеві точки запису без ключа API. Залишити вимкненим, якщо
-        ви повністю не довіряєте мережевому доступу до цього додатка.
+        Дозволити кінцеві точки запису, а також читання міток, стану, панелі, зон і потоку подій без ключа API. Залишити вимкненим, якщо ви повністю не довіряєте мережевому доступу до цього додатка.
   web_allowed_origins:
     name:
       en: Allowed Web Origins (CORS)
