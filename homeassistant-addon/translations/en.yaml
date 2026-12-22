@@ -380,7 +380,8 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Allow Unauthenticated Web Writes (Unsafe)
     description: >-
-      Allow write endpoints without an API key. Keep disabled unless you fully
+      Allow write endpoints, and the label, status, dashboard, area and
+      event-stream reads, without an API key. Keep disabled unless you fully
       trust network access to this add-on.
   web_allowed_origins:
     name: Allowed Web Origins (CORS)

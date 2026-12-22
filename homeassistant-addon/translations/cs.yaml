@@ -380,8 +380,9 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Povolit neautentizované webové zápisy (nebezpečné)
     description: >-
-      Povolit zápisové endpointy bez API klíče. Ponechte zakázané pokud plně
-      nedůvěřujete síťovému přístupu k tomuto doplňku.
+      Povolit zápisové endpointy a čtení štítků, stavu, přehledu, oblastí a
+      streamu událostí bez API klíče. Ponechte zakázané, pokud plně nedůvěřujete
+      síťovému přístupu k tomuto doplňku.
   web_allowed_origins:
     name: Povolené webové zdroje (CORS)
     description: >-

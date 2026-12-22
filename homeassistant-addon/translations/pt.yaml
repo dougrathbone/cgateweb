@@ -404,7 +404,8 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Permitir Escritas Web Não Autenticadas (inseguro)
     description: >-
-      Permitir endpoints de escrita sem chave API. Manter desativado a menos que
+      Permitir endpoints de escrita e as leituras de rótulos, estado, painel,
+      áreas e fluxo de eventos sem chave API. Manter desativado a menos que
       confie totalmente no acesso de rede a este add-on.
   web_allowed_origins:
     name: Origens Web Permitidas (CORS)

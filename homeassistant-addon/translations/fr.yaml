@@ -414,8 +414,10 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Autoriser les écritures web non authentifiées (dangereux)
     description: >-
-      Autoriser les endpoints d'écriture sans clé API. Garder désactivé sauf si
-      vous faites entièrement confiance à l'accès réseau de ce module.
+      Autoriser les endpoints d'écriture, ainsi que les lectures des étiquettes,
+      de l'état, du tableau de bord, des zones et du flux d'événements, sans clé
+      API. Garder désactivé sauf si vous faites entièrement confiance à l'accès
+      réseau de ce module.
   web_allowed_origins:
     name: Origines web autorisées (CORS)
     description: >-
