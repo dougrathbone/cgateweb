@@ -78,13 +78,6 @@ function createFakeCgate() {
     return { lines, listen, close, reserveUnusedPort };
 }
 
-// A refused connect leaves its establishment timer pending until
-// connectionTimeout, and stop() does not clear it. Wait those out so they do
-// not log after the test file has finished.
-function drainEstablishmentTimers() {
-    return new Promise((resolve) => setTimeout(resolve, FAST_RECONNECT.connectionTimeout + 100));
-}
-
 async function waitFor(predicate, label, timeoutMs = 8000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -105,8 +98,7 @@ describe('command pool against a real socket', () => {
         );
     });
 
-    afterAll(async () => {
-        await drainEstablishmentTimers();
+    afterAll(() => {
         consoleSpies.forEach((spy) => spy.mockRestore());
     });
 
@@ -175,8 +167,7 @@ describe('ConnectionManager with the real pool and event connection', () => {
         );
     });
 
-    afterAll(async () => {
-        await drainEstablishmentTimers();
+    afterAll(() => {
         consoleSpies.forEach((spy) => spy.mockRestore());
     });
 

@@ -406,12 +406,13 @@ configuration:
       Chiave API per operazioni di scrittura nell'editor di etichette. Impostare
       quando la porta 8080 è esposta oltre HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Consenti scritture web non autenticate (non sicuro)
+    name: Consenti accesso web non autenticato (non sicuro)
     description: >-
-      Consentire endpoint di scrittura e le letture di etichette, stato,
-      dashboard, aree e flusso eventi senza chiave API. Mantenere disabilitato a
-      meno che non ci si fidi completamente dell'accesso di rete a questo
-      componente aggiuntivo.
+      Ignorato da questo componente aggiuntivo, che è in ascolto su tutte le
+      interfacce per Ingress; si applica solo a un'installazione autonoma in
+      ascolto su loopback. Per esporre la porta 8080, impostare invece la Chiave
+      Web API. Dove si applica, consente scritture delle etichette e letture di
+      etichette, stato, dashboard, aree e flusso eventi senza chiave.
   web_allowed_origins:
     name: Origini web consentite (CORS)
     description: >-
