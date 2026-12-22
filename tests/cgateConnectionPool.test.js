@@ -534,6 +534,27 @@ describe('CgateConnectionPool', () => {
             expect(unhealthySpy).toHaveBeenCalledTimes(1); // pool now empty -> immediate signal
         });
 
+        it('emits allConnectionsUnhealthy once when the last healthy connection errors before it closes', async () => {
+            // A reset (ECONNRESET) raises 'error' first, which already removes the
+            // connection from the healthy set, so the following 'close' no longer
+            // sees it as healthy. The signal must come from the error path.
+            const connections = await startWithConnections();
+            const unhealthySpy = jest.fn();
+            pool.on('allConnectionsUnhealthy', unhealthySpy);
+
+            connections[0].emit('error', new Error('ECONNRESET'));
+            connections[1].emit('error', new Error('ECONNRESET'));
+            expect(unhealthySpy).not.toHaveBeenCalled();
+
+            connections[2].emit('error', new Error('ECONNRESET'));
+            expect(unhealthySpy).toHaveBeenCalledTimes(1);
+
+            connections[0].emit('close', true);
+            connections[1].emit('close', true);
+            connections[2].emit('close', true);
+            expect(unhealthySpy).toHaveBeenCalledTimes(1);
+        });
+
         it('does not emit allConnectionsUnhealthy when a never-healthy connection closes', async () => {
             // All connections fail to connect: start() handles that path; closing
             // a connection that was never in the healthy set must not emit.
