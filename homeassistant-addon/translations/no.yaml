@@ -379,8 +379,9 @@ configuration:
   web_allow_unauthenticated_mutations:
     name: Tillat uautentiserte webskrivinger (usikkert)
     description: >-
-      Tillat skriveendepunkter uten API-nøkkel. Behold deaktivert med mindre du
-      fullt ut stoler på nettverkstilgangen til dette tillegget.
+      Tillat skriveendepunkter og lesing av etiketter, status, dashbord, områder
+      og hendelsesstrøm uten API-nøkkel. Behold deaktivert med mindre du fullt
+      ut stoler på nettverkstilgangen til dette tillegget.
   web_allowed_origins:
     name: Tillatte webkilder (CORS)
     description: >-
