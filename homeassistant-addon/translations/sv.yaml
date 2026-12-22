@@ -40,7 +40,9 @@ configuration:
     name: C-Gate installationskälla
     description: >-
       Används bara i hanterat läge. "download" hämtar C-Gate automatiskt.
-      "upload" letar efter en zip-fil som du placerat i /share/cgate/.
+      "upload" letar efter en zip-fil som du placerat i /share/cgate/. Den
+      inbyggda nedladdningen är C-Gate 3.3.2; nyare versioner kräver inloggning
+      hos Schneider, så använd "upload" för dem.
   cgate_download_url:
     name: C-Gate nedladdnings-URL
     description: >-
@@ -59,7 +61,9 @@ configuration:
       normalt som det är. Aktivera detta för att installera om/uppgradera C-Gate
       från installationskällan vid nästa start (dina projektdatabaser och
       konfiguration bevaras); i uppladdningsläge kan du i stället lägga en nyare
-      zip i /share/cgate. Stäng av detta efter uppgraderingen.
+      zip i /share/cgate. Stäng av detta efter uppgraderingen. En ominstallation
+      ersätter aldrig en nyare installerad C-Gate med en äldre, utom en äldre
+      zip som du placerar i /share/cgate med installationskälla "upload".
   cgate_log_max_mb:
     name: Maximal storlek för C-Gate-loggar
     description: >-

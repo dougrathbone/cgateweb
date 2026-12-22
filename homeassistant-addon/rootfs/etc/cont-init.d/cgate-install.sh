@@ -28,6 +28,13 @@ CGATEWEB_DEFAULT_DOWNLOAD_SHA256="8dfb6f9f6d65b4a0242df8a247259a99b781206bf07921
 # canary the scheduled CI download check watches; this one is what keeps users
 # installing. Both must describe the same C-Gate build.
 CGATEWEB_DEFAULT_PAYLOAD_SHA256="b135a367f435b63ec0a08e5cde0b96735da23c8a48f3f48da7b47e118c057379"
+# The C-Gate build both pins above describe. Known before anything is
+# downloaded, so a reinstall that would replace a newer C-Gate with it is
+# refused without fetching 57MB first (#202).
+CGATEWEB_DEFAULT_DOWNLOAD_VERSION="3.3.2_1855"
+
+# Where upload mode looks for a C-Gate zip. Overridable for the unit tests.
+CGATEWEB_SHARE_CGATE_DIR="${CGATEWEB_SHARE_CGATE_DIR:-/share/cgate}"
 
 # Managed C-Gate log retention (#81). C-Gate writes unbounded files under
 # /data/cgate/logs/ and rotated event-file segments; without a cap a busy
@@ -193,13 +200,87 @@ _cgateweb_record_installed_version() {
 # boot. A reinstall keeps the project C-Gate last wrote, and C-Gate 3.8.0 came
 # up with no networks from a copy 3.3.2 had written, then loaded the share copy
 # fine (#122). The marker holds the previous version for the log line.
+#
+# Upgrades only. After a deliberate downgrade the share copy is no better
+# suited to the older C-Gate than C-Gate's own copy, and swapping in a stale
+# share copy is how a downgrade lost a user's Toolkit changes (#202).
 _cgateweb_mark_project_resync() {
     local cgate_dir="$1"
     local previous="${2:-}"
     local current="${3:-}"
     [[ -z "${previous}" || -z "${current}" || "${current}" == "unknown" ]] && return 0
     [[ "${previous}" == "${current}" ]] && return 0
+    [[ "$(_cgateweb_version_compare "${current}" "${previous}" || true)" == "-1" ]] && return 0
     printf '%s\n' "${previous}" > "${cgate_dir}/.project-resync-pending"
+}
+
+# Compare two C-Gate versions as recorded in .version (3.7.1_2287, 3.8.0,
+# 2.11.12). Echoes -1, 0 or 1 for a older than, equal to or newer than b.
+# The build number only decides between equal versions when both carry one.
+# Returns 1 with no output when either is unknown or unparsable.
+_cgateweb_version_compare() {
+    local a="${1:-}" b="${2:-}"
+    local re='^([0-9]+)(\.([0-9]+))?(\.([0-9]+))?(_([0-9]+))?$'
+    local -a va vb
+    a="${a//[$'\r\n']/}"
+    b="${b//[$'\r\n']/}"
+    [[ "${a}" =~ ${re} ]] || return 1
+    va=("${BASH_REMATCH[1]}" "${BASH_REMATCH[3]:-0}" "${BASH_REMATCH[5]:-0}" "${BASH_REMATCH[7]:-}")
+    [[ "${b}" =~ ${re} ]] || return 1
+    vb=("${BASH_REMATCH[1]}" "${BASH_REMATCH[3]:-0}" "${BASH_REMATCH[5]:-0}" "${BASH_REMATCH[7]:-}")
+    local i last=2
+    [[ -n "${va[3]}" && -n "${vb[3]}" ]] && last=3
+    for ((i = 0; i <= last; i++)); do
+        if ((10#${va[i]} < 10#${vb[i]})); then printf -- '-1'; return 0; fi
+        if ((10#${va[i]} > 10#${vb[i]})); then printf '1'; return 0; fi
+    done
+    printf '0'
+}
+
+# The version of the C-Gate currently in cgate_dir: BuildInfo.txt first, then
+# the .version marker. Empty when neither says.
+_cgateweb_current_cgate_version() {
+    local cgate_dir="$1"
+    local version
+    version=$(_cgateweb_installed_version "${cgate_dir}" || true)
+    if [[ -z "${version}" ]]; then
+        version=$(tr -d '\r\n' < "${cgate_dir}/.version" 2>/dev/null || true)
+    fi
+    [[ "${version}" == "unknown" ]] && version=""
+    printf '%s' "${version}"
+}
+
+# Echo 1 when installing `incoming` over `installed` would go back to an older
+# C-Gate, else 0. Unknown on either side is not a downgrade: there is nothing
+# to compare, and refusing would block every install without BuildInfo.txt.
+_cgateweb_is_downgrade() {
+    if [[ "$(_cgateweb_version_compare "${2:-}" "${1:-}" || true)" == "-1" ]]; then
+        printf '1'
+    else
+        printf '0'
+    fi
+}
+
+# A downgrade happens only when the user named the exact package: a zip they
+# put in the share folder, installed by an explicit cgate_force_reinstall.
+# The download (built-in 3.3.2 or a custom URL) and the automatic upload
+# upgrade are refused, because neither says "go back to this version" (#202).
+_cgateweb_downgrade_allowed() {
+    local install_source="$1" forced="$2"
+    if [[ "${install_source}" == "upload" && "${forced}" == "1" ]]; then
+        printf '1'
+    else
+        printf '0'
+    fi
+}
+
+_cgateweb_log_downgrade_refused() {
+    local installed="$1" incoming="$2" install_source="$3"
+    bashio::log.warning "Not installing C-Gate ${incoming} from ${install_source}: it is older than the installed C-Gate ${installed}. Keeping ${installed} and your project database as they are."
+    if [[ "${install_source}" == "download" ]]; then
+        bashio::log.warning "The built-in download is C-Gate ${CGATEWEB_DEFAULT_DOWNLOAD_VERSION%%_*}. Newer versions need a Schneider login, so they cannot be downloaded by the add-on."
+    fi
+    bashio::log.warning "To upgrade, put a newer C-Gate zip in ${CGATEWEB_SHARE_CGATE_DIR}/ and restart. To go back to an older C-Gate on purpose, put that zip in ${CGATEWEB_SHARE_CGATE_DIR}/, set cgate_install_source to upload and turn on cgate_force_reinstall."
 }
 
 # The payload pin only applies where the script's own default checksum does:
@@ -1299,7 +1380,7 @@ CGATEWEB_EVENT_FILE_SPLIT_COUNT=$((CGATEWEB_LOG_MAX_BYTES / CGATEWEB_EVENT_FILE_
 # resolves to /data/cgate there.
 CGATE_DIR="${CGATE_DIR:-/data/cgate}"
 CGATE_JAR="${CGATE_DIR}/cgate.jar"
-INSTALL_SOURCE=$(_cgateweb_resolve_install_source "/share/cgate")
+INSTALL_SOURCE=$(_cgateweb_resolve_install_source "${CGATEWEB_SHARE_CGATE_DIR}")
 DOWNLOAD_SHA256=$(_cgateweb_resolve_download_sha256)
 WORK_DIR=$(mktemp -d /tmp/cgate-install.XXXXXX)
 
@@ -1326,12 +1407,30 @@ elif [[ "$(_cgateweb_force_reinstall_requested)" == "1" ]]; then
     REINSTALL=1
     bashio::log.warning "cgate_force_reinstall is set — reinstalling C-Gate from source: ${INSTALL_SOURCE}"
     bashio::log.warning "Set cgate_force_reinstall back to false after the upgrade, or C-Gate reinstalls on every boot"
-elif [[ "${INSTALL_SOURCE}" == "upload" && "$(_cgateweb_upload_zip_is_newer "/share/cgate" "${CGATE_DIR}/.version")" == "1" ]]; then
+elif [[ "${INSTALL_SOURCE}" == "upload" && "$(_cgateweb_upload_zip_is_newer "${CGATEWEB_SHARE_CGATE_DIR}" "${CGATE_DIR}/.version")" == "1" ]]; then
     NEED_INSTALL=1
     REINSTALL=1
     bashio::log.info "A newer C-Gate zip was found in /share/cgate — upgrading the installed C-Gate"
 else
     bashio::log.info "C-Gate already installed at ${CGATE_DIR}; skipping install, refreshing config"
+fi
+
+# A reinstall must not quietly take C-Gate backwards: the built-in download is
+# 3.3.2, and a force reinstall from it replaced a user's 3.7.1 (#202). The
+# built-in version is known up front, so that case is refused before download;
+# anything else is checked once the package is extracted below.
+FORCED_REINSTALL=$(_cgateweb_force_reinstall_requested)
+INSTALLED_CGATE_VERSION=""
+DOWNGRADE_REFUSED=0
+if [[ "${REINSTALL}" == "1" ]]; then
+    INSTALLED_CGATE_VERSION=$(_cgateweb_current_cgate_version "${CGATE_DIR}")
+    if [[ "${INSTALL_SOURCE}" == "download" \
+        && "$(_cgateweb_resolve_download_url)" == "${CGATEWEB_DEFAULT_DOWNLOAD_URL}" \
+        && "$(_cgateweb_is_downgrade "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}")" == "1" ]]; then
+        _cgateweb_log_downgrade_refused "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}" "${INSTALL_SOURCE}"
+        NEED_INSTALL=0
+        REINSTALL=0
+    fi
 fi
 
 if [[ "${NEED_INSTALL}" == "1" ]]; then
@@ -1488,7 +1587,7 @@ if [[ "${INSTALL_SOURCE}" == "download" ]]; then
     fi
 
 elif [[ "${INSTALL_SOURCE}" == "upload" ]]; then
-    SHARE_DIR="/share/cgate"
+    SHARE_DIR="${CGATEWEB_SHARE_CGATE_DIR}"
     if [[ ! -d "${SHARE_DIR}" ]]; then
         bashio::log.error "Upload directory not found: ${SHARE_DIR}"
         bashio::log.error "Create the directory and place a C-Gate .zip file in it"
@@ -1581,6 +1680,27 @@ fi
 EXTRACTED_DIR=$(dirname "${EXTRACTED_JAR}")
 bashio::log.info "Found C-Gate installation in: ${EXTRACTED_DIR}"
 
+if [[ "${REINSTALL}" == "1" ]]; then
+    INCOMING_CGATE_VERSION=$(_cgateweb_installed_version "${EXTRACTED_DIR}" || true)
+    INCOMING_CGATE_VERSION="${INCOMING_CGATE_VERSION:-${CGATE_VERSION}}"
+    if [[ "$(_cgateweb_is_downgrade "${INSTALLED_CGATE_VERSION}" "${INCOMING_CGATE_VERSION}")" == "1" ]]; then
+        if [[ "$(_cgateweb_downgrade_allowed "${INSTALL_SOURCE}" "${FORCED_REINSTALL}")" == "1" ]]; then
+            bashio::log.warning "Installing C-Gate ${INCOMING_CGATE_VERSION} over the newer ${INSTALLED_CGATE_VERSION} because cgate_force_reinstall is on and that zip is in ${CGATEWEB_SHARE_CGATE_DIR}/."
+            bashio::log.warning "C-Gate's own copy of your project is kept. If the older C-Gate shows no networks, put a project .db it can read in ${CGATEWEB_SHARE_CGATE_DIR}/tag/ and restart."
+        else
+            _cgateweb_log_downgrade_refused "${INSTALLED_CGATE_VERSION}" "${INCOMING_CGATE_VERSION}" "${INSTALL_SOURCE}"
+            DOWNGRADE_REFUSED=1
+            REINSTALL=0
+            CGATE_VERSION=""
+            # The upload upgrade is triggered by the zip being newer than this
+            # marker. Without this the same refused zip is extracted every boot.
+            touch "${CGATE_DIR}/.version" 2>/dev/null || true
+        fi
+    fi
+fi
+
+if [[ "${DOWNGRADE_REFUSED}" != "1" ]]; then
+
 # On reinstall/upgrade, preserve the user's project DBs and C-Gate config across
 # the binary swap, then clear stale program files so old jars don't linger next
 # to the new ones. Extraction has already succeeded here, so the wipe window is
@@ -1604,6 +1724,8 @@ fi
 
 # Restrict permissions on installed files
 chmod -R go-w "${CGATE_DIR}/" 2>/dev/null || true
+
+fi  # end DOWNGRADE_REFUSED
 
 fi  # end NEED_INSTALL
 
