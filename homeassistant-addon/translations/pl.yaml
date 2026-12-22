@@ -387,11 +387,13 @@ configuration:
       Klucz API dla operacji zapisu w edytorze etykiet. Ustaw gdy port 8080 jest
       eksponowany poza HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Zezwól na nieuwierzytelnione zapisy web (niebezpieczne)
+    name: Zezwól na nieuwierzytelniony dostęp web (niebezpieczne)
     description: >-
-      Zezwól na endpointy zapisu oraz odczyt etykiet, stanu, pulpitu, obszarów i
-      strumienia zdarzeń bez klucza API. Pozostaw wyłączone, chyba że w pełni
-      ufasz dostępowi sieciowemu do tego dodatku.
+      Ignorowane przez ten dodatek, który nasłuchuje na wszystkich interfejsach
+      dla Ingress; dotyczy tylko samodzielnej instalacji nasłuchującej na
+      loopback. Aby udostępnić port 8080, ustaw zamiast tego Klucz Web API. Tam,
+      gdzie działa, zezwala bez klucza na zapis etykiet oraz odczyt etykiet,
+      stanu, pulpitu, obszarów i strumienia zdarzeń.
   web_allowed_origins:
     name: Dozwolone źródła web (CORS)
     description: >-

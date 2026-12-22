@@ -377,11 +377,13 @@ configuration:
       API-nøkkel for skriveoperasjoner i etikettredigereren. Sett når port 8080
       eksponeres utenfor HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Tillat uautentiserte webskrivinger (usikkert)
+    name: Tillat uautentisert webtilgang (usikkert)
     description: >-
-      Tillat skriveendepunkter og lesing av etiketter, status, dashbord, områder
-      og hendelsesstrøm uten API-nøkkel. Behold deaktivert med mindre du fullt
-      ut stoler på nettverkstilgangen til dette tillegget.
+      Ignoreres av dette tillegget, som lytter på alle grensesnitt for Ingress;
+      gjelder bare en frittstående installasjon som lytter på loopback. Angi Web
+      API-nøkkel i stedet for å eksponere port 8080. Der det gjelder, tillater
+      det etikettskriving og lesing av etiketter, status, dashbord, områder og
+      hendelsesstrøm uten nøkkel.
   web_allowed_origins:
     name: Tillatte webkilder (CORS)
     description: >-
