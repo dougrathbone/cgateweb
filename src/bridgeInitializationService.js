@@ -14,8 +14,6 @@ const {
 const { buildClockRequestRefresh } = require('./clockCommand');
 
 const INTERFACE_RUNNING = 'running';
-// One 742 arrives per pooled command connection; poll the interface once.
-const NETWORK_CREATED_COALESCE_MS = 2000;
 
 /**
  * Drives post-connection initialization (auto-discovery, initial/periodic
@@ -606,7 +604,7 @@ class BridgeInitializationService {
         if (!this._resolveMonitorNetworkIds().includes(id)) return;
         const now = Date.now();
         const last = this._networkCreatedPolledAt.get(id);
-        if (last !== undefined && now - last < NETWORK_CREATED_COALESCE_MS) return;
+        if (last !== undefined && now - last < resolveSetting(this.settings, 'networkCreatedCoalesceMs')) return;
         this._networkCreatedPolledAt.set(id, now);
         this._pollNetworkInterfaceStates([id]);
     }

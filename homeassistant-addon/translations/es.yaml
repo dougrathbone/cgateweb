@@ -412,11 +412,13 @@ configuration:
       Clave API para operaciones de escritura en el editor de etiquetas.
       Configure esto al exponer el puerto 8080 más allá de HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Permitir escrituras web no autenticadas (inseguro)
+    name: Permitir acceso web no autenticado (inseguro)
     description: >-
-      Permitir endpoints de escritura, y las lecturas de etiquetas, estado,
-      panel, áreas y flujo de eventos, sin clave API. Mantener deshabilitado a
-      menos que confíe plenamente en el acceso de red a este add-on.
+      Este add-on lo ignora, ya que escucha en todas las interfaces para
+      Ingress; solo se aplica a una instalación independiente que escucha en
+      loopback. Para exponer el puerto 8080, configure la Clave de Web API.
+      Donde se aplica, permite escrituras de etiquetas y las lecturas de
+      etiquetas, estado, panel, áreas y flujo de eventos sin clave.
   web_allowed_origins:
     name: Orígenes web permitidos (CORS)
     description: >-

@@ -382,11 +382,12 @@ configuration:
       API key for write operations in the label editor. Set this when exposing
       port 8080 beyond HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Allow Unauthenticated Web Writes (Unsafe)
+    name: Allow Unauthenticated Web Access (Unsafe)
     description: >-
-      Allow write endpoints, and the label, status, dashboard, area and
-      event-stream reads, without an API key. Keep disabled unless you fully
-      trust network access to this add-on.
+      Ignored by this add-on, which listens on all interfaces for Ingress; it
+      only applies to a standalone install listening on loopback. To expose port
+      8080, set Web API Key instead. Where it applies, it opens label writes and
+      the label, status, dashboard, area and event-stream reads without a key.
   web_allowed_origins:
     name: Allowed Web Origins (CORS)
     description: >-

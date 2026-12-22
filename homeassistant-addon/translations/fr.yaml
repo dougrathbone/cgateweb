@@ -417,12 +417,14 @@ configuration:
       Clé API pour les opérations d'écriture dans l'éditeur de labels.
       Définissez-la lorsque le port 8080 est exposé au-delà de HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Autoriser les écritures web non authentifiées (dangereux)
+    name: Autoriser l'accès web non authentifié (dangereux)
     description: >-
-      Autoriser les endpoints d'écriture, ainsi que les lectures des étiquettes,
-      de l'état, du tableau de bord, des zones et du flux d'événements, sans clé
-      API. Garder désactivé sauf si vous faites entièrement confiance à l'accès
-      réseau de ce module.
+      Ignoré par ce module, qui écoute sur toutes les interfaces pour Ingress ;
+      ne s'applique qu'à une installation autonome écoutant sur loopback. Pour
+      exposer le port 8080, définissez plutôt la Clé Web API. Là où il
+      s'applique, il ouvre les écritures d'étiquettes et les lectures des
+      étiquettes, de l'état, du tableau de bord, des zones et du flux
+      d'événements sans clé.
   web_allowed_origins:
     name: Origines web autorisées (CORS)
     description: >-

@@ -5581,58 +5581,58 @@ configuration:
         порту 8080 за межами HA ingress.
   web_allow_unauthenticated_mutations:
     name:
-      en: Allow Unauthenticated Web Writes (Unsafe)
-      de: Unauthentifizierte Web-Schreibzugriffe erlauben (unsicher)
-      es: Permitir escrituras web no autenticadas (inseguro)
-      fr: Autoriser les écritures web non authentifiées (dangereux)
-      it: Consenti scritture web non autenticate (non sicuro)
-      nl: Ongeauthenticeerde webschrijfbewerkingen toestaan (onveilig)
-      pt: Permitir Escritas Web Não Autenticadas (inseguro)
-      ru: Разрешить неаутентифицированные веб-записи (небезопасно)
-      zh: 允许未认证的 Web 写入（不安全）
-      ja: 未認証の Web 書き込みを許可（安全でない）
-      ko: 인증되지 않은 Web 쓰기 허용 (안전하지 않음)
-      pl: Zezwól na nieuwierzytelnione zapisy web (niebezpieczne)
-      sv: Tillåt oautentiserade webbskrivningar (osäkert)
-      no: Tillat uautentiserte webskrivinger (usikkert)
-      da: Tillad uautentificerede webskrivninger (usikkert)
-      cs: Povolit neautentizované webové zápisy (nebezpečné)
-      uk: Дозволити неавтентифіковані веб-записи (небезпечно)
+      en: Allow Unauthenticated Web Access (Unsafe)
+      de: Unauthentifizierten Webzugriff erlauben (unsicher)
+      es: Permitir acceso web no autenticado (inseguro)
+      fr: Autoriser l'accès web non authentifié (dangereux)
+      it: Consenti accesso web non autenticato (non sicuro)
+      nl: Ongeauthenticeerde webtoegang toestaan (onveilig)
+      pt: Permitir Acesso Web Não Autenticado (inseguro)
+      ru: Разрешить неаутентифицированный веб-доступ (небезопасно)
+      zh: 允许未认证的 Web 访问（不安全）
+      ja: 未認証の Web アクセスを許可（安全でない）
+      ko: 인증되지 않은 Web 액세스 허용 (안전하지 않음)
+      pl: Zezwól na nieuwierzytelniony dostęp web (niebezpieczne)
+      sv: Tillåt oautentiserad webbåtkomst (osäkert)
+      no: Tillat uautentisert webtilgang (usikkert)
+      da: Tillad uautentificeret webadgang (usikkert)
+      cs: Povolit neautentizovaný webový přístup (nebezpečné)
+      uk: Дозволити неавтентифікований веб-доступ (небезпечно)
     description:
       en: >-
-        Allow write endpoints, and the label, status, dashboard, area and event-stream reads, without an API key. Keep disabled unless you fully trust network access to this add-on.
+        Ignored by this add-on, which listens on all interfaces for Ingress; it only applies to a standalone install listening on loopback. To expose port 8080, set Web API Key instead. Where it applies, it opens label writes and the label, status, dashboard, area and event-stream reads without a key.
       de: >-
-        Schreibendpunkte sowie die Lesezugriffe auf Labels, Status, Dashboard, Bereiche und Ereignisstream ohne API-Schlüssel erlauben. Deaktiviert lassen, sofern Sie dem Netzwerkzugang zu diesem Add-on nicht vollständig vertrauen.
+        Wird von diesem Add-on ignoriert, da es für Ingress auf allen Schnittstellen lauscht; gilt nur für eine eigenständige Installation, die auf Loopback lauscht. Um Port 8080 freizugeben, stattdessen den Web-API-Schlüssel setzen. Wo es gilt, öffnet es Label-Schreibzugriffe sowie die Lesezugriffe auf Labels, Status, Dashboard, Bereiche und Ereignisstream ohne Schlüssel.
       es: >-
-        Permitir endpoints de escritura, y las lecturas de etiquetas, estado, panel, áreas y flujo de eventos, sin clave API. Mantener deshabilitado a menos que confíe plenamente en el acceso de red a este add-on.
+        Este add-on lo ignora, ya que escucha en todas las interfaces para Ingress; solo se aplica a una instalación independiente que escucha en loopback. Para exponer el puerto 8080, configure la Clave de Web API. Donde se aplica, permite escrituras de etiquetas y las lecturas de etiquetas, estado, panel, áreas y flujo de eventos sin clave.
       fr: >-
-        Autoriser les endpoints d'écriture, ainsi que les lectures des étiquettes, de l'état, du tableau de bord, des zones et du flux d'événements, sans clé API. Garder désactivé sauf si vous faites entièrement confiance à l'accès réseau de ce module.
+        Ignoré par ce module, qui écoute sur toutes les interfaces pour Ingress ; ne s'applique qu'à une installation autonome écoutant sur loopback. Pour exposer le port 8080, définissez plutôt la Clé Web API. Là où il s'applique, il ouvre les écritures d'étiquettes et les lectures des étiquettes, de l'état, du tableau de bord, des zones et du flux d'événements sans clé.
       it: >-
-        Consentire endpoint di scrittura e le letture di etichette, stato, dashboard, aree e flusso eventi senza chiave API. Mantenere disabilitato a meno che non ci si fidi completamente dell'accesso di rete a questo componente aggiuntivo.
+        Ignorato da questo componente aggiuntivo, che è in ascolto su tutte le interfacce per Ingress; si applica solo a un'installazione autonoma in ascolto su loopback. Per esporre la porta 8080, impostare invece la Chiave Web API. Dove si applica, consente scritture delle etichette e letture di etichette, stato, dashboard, aree e flusso eventi senza chiave.
       nl: >-
-        Schrijf-endpoints en de leesbewerkingen voor labels, status, dashboard, gebieden en gebeurtenisstroom toestaan zonder API-sleutel. Uitgeschakeld houden tenzij u volledig vertrouwt op netwerktoegang tot deze add-on.
+        Genegeerd door deze add-on, die voor Ingress op alle interfaces luistert; geldt alleen voor een zelfstandige installatie die op loopback luistert. Stel de Web API-sleutel in om poort 8080 open te stellen. Waar het geldt, staat het labelschrijfbewerkingen en het lezen van labels, status, dashboard, gebieden en gebeurtenisstroom zonder sleutel toe.
       pt: >-
-        Permitir endpoints de escrita e as leituras de rótulos, estado, painel, áreas e fluxo de eventos sem chave API. Manter desativado a menos que confie totalmente no acesso de rede a este add-on.
+        Ignorado por este add-on, que escuta em todas as interfaces para Ingress; aplica-se apenas a uma instalação independente que escuta em loopback. Para expor a porta 8080, defina a Chave Web API. Onde se aplica, permite escritas de rótulos e leituras de rótulos, estado, painel, áreas e fluxo de eventos sem chave.
       ru: >-
-        Разрешить конечные точки записи, а также чтение меток, состояния, панели, зон и потока событий без ключа API. Оставить отключённым, если вы полностью не доверяете сетевому доступу к этому дополнению.
+        Игнорируется этим дополнением, которое слушает все интерфейсы для Ingress; действует только в автономной установке, слушающей loopback. Чтобы открыть порт 8080, задайте Ключ Web API. Там, где действует, разрешает запись меток и чтение меток, состояния, панели, зон и потока событий без ключа.
       zh: >-
-        允许不带 API 密钥的写入端点，以及标签、状态、仪表板、区域和事件流的读取。除非完全信任对此附加组件的网络访问，否则保持禁用。
+        此附加组件会忽略此选项，因为它为 Ingress 监听所有接口；仅适用于监听 loopback 的独立安装。若要开放端口 8080，请改为设置 Web API 密钥。在适用时，它允许无需密钥的标签写入，以及标签、状态、仪表板、区域和事件流的读取。
       ja: >-
-        API キーなしで書き込みエンドポイントと、ラベル、ステータス、ダッシュボード、エリア、イベントストリームの読み取りを許可します。このアドオンへのネットワークアクセスを完全に信頼している場合を除き、無効のままにしてください。
+        このアドオンは Ingress のためにすべてのインターフェイスで待ち受けるため、この設定は無視されます。loopback で待ち受けるスタンドアロン環境でのみ有効です。ポート 8080 を公開する場合は、代わりに Web API キーを設定してください。有効な場合、キーなしでラベルの書き込みと、ラベル、ステータス、ダッシュボード、エリア、イベントストリームの読み取りを許可します。
       ko: >-
-        API 키 없이 쓰기 엔드포인트와 라벨, 상태, 대시보드, 영역, 이벤트 스트림 읽기를 허용합니다. 이 애드온에 대한 네트워크 액세스를 완전히 신뢰하지 않는 한 비활성화 상태를 유지하세요.
+        이 애드온은 Ingress를 위해 모든 인터페이스에서 수신하므로 이 설정을 무시합니다. loopback에서 수신하는 독립 실행형 설치에만 적용됩니다. 포트 8080을 노출하려면 대신 Web API 키를 설정하세요. 적용되는 경우 키 없이 라벨 쓰기와 라벨, 상태, 대시보드, 영역, 이벤트 스트림 읽기를 허용합니다.
       pl: >-
-        Zezwól na endpointy zapisu oraz odczyt etykiet, stanu, pulpitu, obszarów i strumienia zdarzeń bez klucza API. Pozostaw wyłączone, chyba że w pełni ufasz dostępowi sieciowemu do tego dodatku.
+        Ignorowane przez ten dodatek, który nasłuchuje na wszystkich interfejsach dla Ingress; dotyczy tylko samodzielnej instalacji nasłuchującej na loopback. Aby udostępnić port 8080, ustaw zamiast tego Klucz Web API. Tam, gdzie działa, zezwala bez klucza na zapis etykiet oraz odczyt etykiet, stanu, pulpitu, obszarów i strumienia zdarzeń.
       sv: >-
-        Tillåt skrivändpunkter samt läsning av etiketter, status, instrumentpanel, områden och händelseström utan API-nyckel. Behåll inaktiverat om du inte fullt ut litar på nätverksåtkomsten till detta tillägg.
+        Ignoreras av detta tillägg, som lyssnar på alla gränssnitt för Ingress; gäller bara en fristående installation som lyssnar på loopback. Ange Web API-nyckel i stället för att exponera port 8080. Där det gäller tillåter det etikettskrivningar och läsning av etiketter, status, instrumentpanel, områden och händelseström utan nyckel.
       no: >-
-        Tillat skriveendepunkter og lesing av etiketter, status, dashbord, områder og hendelsesstrøm uten API-nøkkel. Behold deaktivert med mindre du fullt ut stoler på nettverkstilgangen til dette tillegget.
+        Ignoreres av dette tillegget, som lytter på alle grensesnitt for Ingress; gjelder bare en frittstående installasjon som lytter på loopback. Angi Web API-nøkkel i stedet for å eksponere port 8080. Der det gjelder, tillater det etikettskriving og lesing av etiketter, status, dashbord, områder og hendelsesstrøm uten nøkkel.
       da: >-
-        Tillad skriveendepunkter og læsning af etiketter, status, dashboard, områder og hændelsesstrøm uden API-nøgle. Behold deaktiveret, medmindre du fuldt ud stoler på netværksadgangen til denne tilføjelse.
+        Ignoreres af denne tilføjelse, som lytter på alle grænseflader for Ingress; gælder kun en selvstændig installation, der lytter på loopback. Angiv Web API-nøgle i stedet for at eksponere port 8080. Hvor det gælder, tillader det etiketskrivninger og læsning af etiketter, status, dashboard, områder og hændelsesstrøm uden nøgle.
       cs: >-
-        Povolit zápisové endpointy a čtení štítků, stavu, přehledu, oblastí a streamu událostí bez API klíče. Ponechte zakázané, pokud plně nedůvěřujete síťovému přístupu k tomuto doplňku.
+        Tento doplněk jej ignoruje, protože pro Ingress naslouchá na všech rozhraních; platí jen pro samostatnou instalaci naslouchající na loopback. Chcete-li zpřístupnit port 8080, nastavte místo toho Web API klíč. Tam, kde platí, povoluje bez klíče zápis štítků a čtení štítků, stavu, přehledu, oblastí a streamu událostí.
       uk: >-
-        Дозволити кінцеві точки запису, а також читання міток, стану, панелі, зон і потоку подій без ключа API. Залишити вимкненим, якщо ви повністю не довіряєте мережевому доступу до цього додатка.
+        Ігнорується цим додатком, який слухає всі інтерфейси для Ingress; діє лише в автономній установці, що слухає loopback. Щоб відкрити порт 8080, задайте Ключ Web API. Там, де діє, дозволяє без ключа запис міток і читання міток, стану, панелі, зон і потоку подій.
   web_allowed_origins:
     name:
       en: Allowed Web Origins (CORS)

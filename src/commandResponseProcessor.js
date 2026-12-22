@@ -28,9 +28,6 @@ const CGATE_NETWORK_PATH = /\/\/[^/]+\/(\d+)\b/;
 // Distinct command errors tracked for repeat collapsing before the tracker is
 // pruned. Generous: one entry per group of a large network still fits.
 const MAX_TRACKED_ERROR_REPEATS = 500;
-// C-Gate broadcasts 803/804 to every EVENT e6s0c0 session, so a pool of N
-// command connections logs the same Toolkit connect N times unless collapsed.
-const SESSION_EVENT_COALESCE_MS = 1000;
 
 /**
  * Handles processing of C-Gate command responses.
@@ -55,9 +52,10 @@ class CommandResponseProcessor {
      * @param {Function} [options.onGreeting] - Callback for the 201 connection greeting, which carries the C-Gate version: (statusData) => void
      * @param {number} [options.maxPendingTreeMessages] - Cap on TREEXML fragments buffered before HA Discovery is ready
      * @param {number} [options.errorRepeatWindowMs] - Window in which an identical command error is counted instead of logged again
+     * @param {number} [options.sessionEventCoalesceMs] - Window in which a repeated C-Gate session opened/closed notice is logged once
      * @param {Object} [options.logger] - Logger instance (optional)
      */
-    constructor({ eventPublisher, haDiscovery, onObjectStatus, onCommandError, onNetworkState, onNetworkSyncComplete, onNetworkCreated, getNetworkInterfaceState, onGreeting, maxPendingTreeMessages, errorRepeatWindowMs, logger }) {
+    constructor({ eventPublisher, haDiscovery, onObjectStatus, onCommandError, onNetworkState, onNetworkSyncComplete, onNetworkCreated, getNetworkInterfaceState, onGreeting, maxPendingTreeMessages, errorRepeatWindowMs, sessionEventCoalesceMs, logger }) {
         this.eventPublisher = eventPublisher;
         this._haDiscovery = haDiscovery || null;
         this._pendingTreeMessages = [];
@@ -101,6 +99,10 @@ class CommandResponseProcessor {
             ? repeatWindow
             : resolveSetting({}, 'commandErrorRepeatWindowMs');
         this._sessionEvents = new Map();
+        const sessionWindow = Number(sessionEventCoalesceMs);
+        this._sessionEventCoalesceMs = Number.isFinite(sessionWindow) && sessionWindow >= 0
+            ? sessionWindow
+            : resolveSetting({}, 'commandSessionEventCoalesceMs');
         this.logger = logger || createLogger({
             component: 'CommandResponseProcessor',
             level: 'info',
@@ -354,13 +356,13 @@ class CommandResponseProcessor {
         const key = `${responseCode}|${statusData || ''}`;
         const now = Date.now();
         const last = this._sessionEvents.get(key);
-        if (last !== undefined && now - last < SESSION_EVENT_COALESCE_MS) {
+        if (last !== undefined && now - last < this._sessionEventCoalesceMs) {
             return;
         }
         this._sessionEvents.set(key, now);
         if (this._sessionEvents.size > MAX_TRACKED_ERROR_REPEATS) {
             for (const [seenKey, seenAt] of this._sessionEvents) {
-                if (now - seenAt >= SESSION_EVENT_COALESCE_MS) this._sessionEvents.delete(seenKey);
+                if (now - seenAt >= this._sessionEventCoalesceMs) this._sessionEvents.delete(seenKey);
             }
         }
         const action = responseCode === CGATE_RESPONSE_SESSION_OPENED ? 'opened' : 'closed';

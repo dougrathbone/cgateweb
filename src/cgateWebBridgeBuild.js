@@ -362,6 +362,7 @@ class _CgateWebBridgeBuild {
             onGreeting: (greeting) => this.cgateVersionReporter.handleGreeting(greeting),
             maxPendingTreeMessages: resolveSetting(this.settings, 'commandResponseMaxPendingTreeMessages'),
             errorRepeatWindowMs: resolveSetting(this.settings, 'commandErrorRepeatWindowMs'),
+            sessionEventCoalesceMs: resolveSetting(this.settings, 'commandSessionEventCoalesceMs'),
             logger: this.logger
         });
     }
