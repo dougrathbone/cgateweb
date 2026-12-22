@@ -42,7 +42,8 @@ configuration:
     description: >-
       Usado apenas no modo gerenciado. "download" transfere o C-Gate
       automaticamente. "upload" procura um ficheiro zip que colocou em
-      /share/cgate/.
+      /share/cgate/. O download integrado é o C-Gate 3.3.2; versões mais
+      recentes exigem login na Schneider, por isso use "upload" para elas.
   cgate_download_url:
     name: URL de Transferência do C-Gate
     description: >-
@@ -61,7 +62,9 @@ configuration:
       da fonte de instalação no próximo arranque (as suas bases de dados de
       projeto e a configuração são preservadas); no modo de carregamento pode
       antes colocar um zip mais recente em /share/cgate. Desative isto após a
-      atualização.
+      atualização. Uma reinstalação nunca substitui um C-Gate instalado mais
+      recente por um mais antigo, exceto um zip mais antigo que coloque em
+      /share/cgate com a origem de instalação em "upload".
   cgate_log_max_mb:
     name: Tamanho máximo dos registos do C-Gate
     description: >-
@@ -402,11 +405,13 @@ configuration:
       Chave API para operações de escrita no editor de etiquetas. Defina ao
       expor a porta 8080 para além do HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Permitir Escritas Web Não Autenticadas (inseguro)
+    name: Permitir Acesso Web Não Autenticado (inseguro)
     description: >-
-      Permitir endpoints de escrita e as leituras de rótulos, estado, painel,
-      áreas e fluxo de eventos sem chave API. Manter desativado a menos que
-      confie totalmente no acesso de rede a este add-on.
+      Ignorado por este add-on, que escuta em todas as interfaces para Ingress;
+      aplica-se apenas a uma instalação independente que escuta em loopback.
+      Para expor a porta 8080, defina a Chave Web API. Onde se aplica, permite
+      escritas de rótulos e leituras de rótulos, estado, painel, áreas e fluxo
+      de eventos sem chave.
   web_allowed_origins:
     name: Origens Web Permitidas (CORS)
     description: >-

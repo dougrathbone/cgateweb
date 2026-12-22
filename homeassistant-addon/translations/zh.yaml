@@ -26,7 +26,9 @@ configuration:
     description: C-Gate 事件连接的 TCP 端口。仅在 C-Gate 使用非标准端口时更改。 默认：20025。
   cgate_install_source:
     name: C-Gate 安装来源
-    description: 仅在托管模式下使用。"download" 自动下载 C-Gate。"upload" 查找您 放置在 /share/cgate/ 中的 zip 文件。
+    description: >-
+      仅在托管模式下使用。"download" 自动下载 C-Gate。"upload" 查找您 放置在 /share/cgate/ 中的 zip 文件。
+      内置下载为 C-Gate 3.3.2；更新的版本需要登录 Schneider，因此请使用 "upload"。
   cgate_download_url:
     name: C-Gate 下载 URL
     description: 仅在使用下载来源的托管模式下使用。如果官方 Clipsal 下载 URL 更改， 则进行覆盖。留空使用默认 URL。
@@ -38,6 +40,8 @@ configuration:
     description: >-
       仅在托管模式下使用。C-Gate 安装后通常保持不变。启用此选项可在下次启动时从安装源重新安装/升级
       C-Gate（您的项目数据库和配置会被保留）；在上传模式下，您也可以将较新的 zip 放入 /share/cgate。升级完成后请将其关闭。
+      重新安装绝不会用较旧的 C-Gate 替换已安装的较新版本，除非您将较旧的 zip 放入 /share/cgate 并将安装来源设为
+      "upload"。
   cgate_log_max_mb:
     name: C-Gate 日志最大大小
     description: 托管 C-Gate 文件日志的最大总大小（MiB）。每 15 分钟删除最旧的已关闭日志文件。默认值：500。
@@ -245,8 +249,10 @@ configuration:
     name: Web API 密钥
     description: 标签编辑器中写入操作的 API 密钥。在将端口 8080 暴露到 HA ingress 之外时设置此项。
   web_allow_unauthenticated_mutations:
-    name: 允许未认证的 Web 写入（不安全）
-    description: 允许不带 API 密钥的写入端点，以及标签、状态、仪表板、区域和事件流的读取。除非完全信任对此附加组件的网络访问，否则保持禁用。
+    name: 允许未认证的 Web 访问（不安全）
+    description: >-
+      此附加组件会忽略此选项，因为它为 Ingress 监听所有接口；仅适用于监听 loopback 的独立安装。若要开放端口 8080，请改为设置
+      Web API 密钥。在适用时，它允许无需密钥的标签写入，以及标签、状态、仪表板、区域和事件流的读取。
   web_allowed_origins:
     name: 允许的 Web 来源（CORS）
     description: 用于浏览器访问的 CORS 允许列表。输入完整来源如 https://ha.example.com。留空以禁用跨域访问。

@@ -41,7 +41,9 @@ configuration:
     name: C-Gate installationskilde
     description: >-
       Bruges kun i administreret tilstand. "download" henter C-Gate automatisk.
-      "upload" leder efter en zip-fil du har placeret i /share/cgate/.
+      "upload" leder efter en zip-fil du har placeret i /share/cgate/. Den
+      indbyggede download er C-Gate 3.3.2; nyere versioner kræver login hos
+      Schneider, så brug "upload" til dem.
   cgate_download_url:
     name: C-Gate download URL
     description: >-
@@ -60,7 +62,9 @@ configuration:
       geninstallere/opgradere C-Gate fra installationskilden ved næste start
       (dine projektdatabaser og konfiguration bevares); i upload-tilstand kan du
       i stedet lægge en nyere zip i /share/cgate. Slå det fra igen efter
-      opgraderingen.
+      opgraderingen. En geninstallation erstatter aldrig en nyere installeret
+      C-Gate med en ældre, undtagen en ældre zip, du lægger i /share/cgate med
+      installationskilde "upload".
   cgate_log_max_mb:
     name: Maksimal størrelse på C-Gate-logfiler
     description: >-
@@ -382,11 +386,13 @@ configuration:
       API-nøgle til skriveoperationer i etiketredigereren. Indstilles når port
       8080 eksponeres ud over HA ingress.
   web_allow_unauthenticated_mutations:
-    name: Tillad uautentificerede webskrivninger (usikkert)
+    name: Tillad uautentificeret webadgang (usikkert)
     description: >-
-      Tillad skriveendepunkter og læsning af etiketter, status, dashboard,
-      områder og hændelsesstrøm uden API-nøgle. Behold deaktiveret, medmindre du
-      fuldt ud stoler på netværksadgangen til denne tilføjelse.
+      Ignoreres af denne tilføjelse, som lytter på alle grænseflader for
+      Ingress; gælder kun en selvstændig installation, der lytter på loopback.
+      Angiv Web API-nøgle i stedet for at eksponere port 8080. Hvor det gælder,
+      tillader det etiketskrivninger og læsning af etiketter, status, dashboard,
+      områder og hændelsesstrøm uden nøgle.
   web_allowed_origins:
     name: Tilladte webkilder (CORS)
     description: >-

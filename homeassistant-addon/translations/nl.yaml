@@ -41,7 +41,9 @@ configuration:
     name: C-Gate Installatiebron
     description: >-
       Alleen gebruikt in beheerde modus. "download" haalt C-Gate automatisch op.
-      "upload" zoekt naar een zipbestand dat u in /share/cgate/ plaatst.
+      "upload" zoekt naar een zipbestand dat u in /share/cgate/ plaatst. De
+      ingebouwde download is C-Gate 3.3.2; nieuwere versies vereisen een
+      Schneider-login, gebruik daarvoor "upload".
   cgate_download_url:
     name: C-Gate Download URL
     description: >-
@@ -60,7 +62,9 @@ configuration:
       start opnieuw te installeren/bij te werken vanaf de installatiebron (uw
       projectdatabases en configuratie blijven behouden); in upload-modus kunt u
       in plaats daarvan een nieuwere zip in /share/cgate plaatsen. Schakel dit
-      na de upgrade weer uit.
+      na de upgrade weer uit. Een herinstallatie vervangt nooit een nieuwere
+      geïnstalleerde C-Gate door een oudere, behalve een oudere zip die u in
+      /share/cgate plaatst met installatiebron "upload".
   cgate_log_max_mb:
     name: Maximale grootte van C-Gate-logboeken
     description: >-
@@ -394,11 +398,13 @@ configuration:
       API-sleutel voor schrijfbewerkingen in de label-editor. Stel dit in
       wanneer poort 8080 buiten HA ingress wordt blootgesteld.
   web_allow_unauthenticated_mutations:
-    name: Ongeauthenticeerde webschrijfbewerkingen toestaan (onveilig)
+    name: Ongeauthenticeerde webtoegang toestaan (onveilig)
     description: >-
-      Schrijf-endpoints en de leesbewerkingen voor labels, status, dashboard,
-      gebieden en gebeurtenisstroom toestaan zonder API-sleutel. Uitgeschakeld
-      houden tenzij u volledig vertrouwt op netwerktoegang tot deze add-on.
+      Genegeerd door deze add-on, die voor Ingress op alle interfaces luistert;
+      geldt alleen voor een zelfstandige installatie die op loopback luistert.
+      Stel de Web API-sleutel in om poort 8080 open te stellen. Waar het geldt,
+      staat het labelschrijfbewerkingen en het lezen van labels, status,
+      dashboard, gebieden en gebeurtenisstroom zonder sleutel toe.
   web_allowed_origins:
     name: Toegestane weborigines (CORS)
     description: >-

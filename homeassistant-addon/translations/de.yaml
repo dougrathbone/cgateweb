@@ -42,7 +42,8 @@ configuration:
     description: >-
       Nur im Managed-Modus verwendet. "download" lädt C-Gate automatisch
       herunter. "upload" sucht nach einer ZIP-Datei, die Sie in /share/cgate/
-      ablegen.
+      ablegen. Der integrierte Download ist C-Gate 3.3.2; neuere Versionen
+      erfordern ein Schneider-Login, verwenden Sie dafür "upload".
   cgate_download_url:
     name: C-Gate Download URL
     description: >-
@@ -62,7 +63,9 @@ configuration:
       Installationsquelle neu zu installieren bzw. zu aktualisieren (Ihre
       Projekt-Datenbanken und Konfiguration bleiben erhalten); im Upload-Modus
       können Sie stattdessen eine neuere zip in /share/cgate ablegen. Schalten
-      Sie dies nach dem Upgrade wieder aus.
+      Sie dies nach dem Upgrade wieder aus. Eine Neuinstallation ersetzt nie ein
+      neueres installiertes C-Gate durch ein älteres, außer eine ältere zip, die
+      Sie mit Installationsquelle "upload" in /share/cgate ablegen.
   cgate_log_max_mb:
     name: Maximale C-Gate-Protokollgröße
     description: >-
@@ -403,12 +406,14 @@ configuration:
       API-Schlüssel für Schreiboperationen im Label-Editor. Setzen Sie diesen,
       wenn Port 8080 über HA Ingress hinaus freigegeben wird.
   web_allow_unauthenticated_mutations:
-    name: Unauthentifizierte Web-Schreibzugriffe erlauben (unsicher)
+    name: Unauthentifizierten Webzugriff erlauben (unsicher)
     description: >-
-      Schreibendpunkte sowie die Lesezugriffe auf Labels, Status, Dashboard,
-      Bereiche und Ereignisstream ohne API-Schlüssel erlauben. Deaktiviert
-      lassen, sofern Sie dem Netzwerkzugang zu diesem Add-on nicht vollständig
-      vertrauen.
+      Wird von diesem Add-on ignoriert, da es für Ingress auf allen
+      Schnittstellen lauscht; gilt nur für eine eigenständige Installation, die
+      auf Loopback lauscht. Um Port 8080 freizugeben, stattdessen den
+      Web-API-Schlüssel setzen. Wo es gilt, öffnet es Label-Schreibzugriffe
+      sowie die Lesezugriffe auf Labels, Status, Dashboard, Bereiche und
+      Ereignisstream ohne Schlüssel.
   web_allowed_origins:
     name: Erlaubte Web-Ursprünge (CORS)
     description: >-

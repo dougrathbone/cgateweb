@@ -536,6 +536,54 @@ describeBash('cgate-install.sh helpers', () => {
             runHelperWithArgs('_cgateweb_mark_project_resync', [dir, previous, current]);
             expect(fs.existsSync(marker())).toBe(false);
         });
+
+        test('does not mark on a downgrade, so C-Gate keeps its own project copy (#202)', () => {
+            runHelperWithArgs('_cgateweb_mark_project_resync', [dir, '3.7.1_2287', '3.3.2_1855']);
+            expect(fs.existsSync(marker())).toBe(false);
+        });
+    });
+
+    describe('_cgateweb_version_compare', () => {
+        test.each([
+            ['3.3.2_1855', '3.7.1_2287', '-1'],
+            ['3.7.1_2287', '3.3.2_1855', '1'],
+            ['3.8.0', '3.7.1_2287', '1'],
+            ['3.10.0', '3.9.9', '1'],
+            ['2.11.12', '3.3.2', '-1'],
+            ['3.7.1_2287', '3.7.1', '0'],
+            ['3.7.1_2287', '3.7.1_2290', '-1'],
+            ['3.7', '3.7.0', '0']
+        ])('%s vs %s -> %s', (a, b, expected) => {
+            expect(runHelperWithArgs('_cgateweb_version_compare', [a, b])).toBe(expected);
+        });
+
+        test.each([['unknown', '3.3.2'], ['', '3.3.2'], ['3.3.2', 'cgate-latest']])(
+            'fails without output for %j vs %j', (a, b) => {
+                expect(() => runHelperWithArgs('_cgateweb_version_compare', [a, b])).toThrow();
+            });
+    });
+
+    describe('_cgateweb_is_downgrade', () => {
+        test.each([
+            ['3.7.1_2287', '3.3.2_1855', '1'],
+            ['3.3.2_1855', '3.7.1_2287', '0'],
+            ['3.7.1_2287', '3.7.1_2287', '0'],
+            ['', '3.3.2_1855', '0'],
+            ['3.7.1_2287', '', '0']
+        ])('installed %j, incoming %j -> %s', (installed, incoming, expected) => {
+            expect(runHelperWithArgs('_cgateweb_is_downgrade', [installed, incoming])).toBe(expected);
+        });
+    });
+
+    describe('_cgateweb_downgrade_allowed', () => {
+        test.each([
+            ['upload', '1', '1'],
+            ['upload', '0', '0'],
+            ['download', '1', '0'],
+            ['download', '0', '0']
+        ])('source %s, forced %s -> %s', (source, forced, expected) => {
+            expect(runHelperWithArgs('_cgateweb_downgrade_allowed', [source, forced])).toBe(expected);
+        });
     });
 
     describe('_cgateweb_apply_cgate_config', () => {
@@ -1434,5 +1482,150 @@ describeBash('cgate-install.sh payload checksum verification', () => {
         const r = runPinHelper('_cgateweb_resolve_download_sha256', [DEFAULT_DOWNLOAD_URL]);
         expect(r.out).toBe(DEFAULT_DOWNLOAD_SHA256);
         expect(DEFAULT_PAYLOAD_SHA256).not.toBe(DEFAULT_DOWNLOAD_SHA256);
+    });
+});
+
+// Downgrade guard (#202). A force reinstall from the built-in download put
+// C-Gate 3.3.2 over a user's 3.7.1, and the project resync that followed
+// swapped C-Gate's live project for an older copy in the share folder. These
+// run the real script body against a temp /data/cgate and share folder.
+describeBash('cgate-install.sh downgrade guard (main flow, #202)', () => {
+    const AdmZip = require('adm-zip');
+
+    const tmpDirs = [];
+    afterAll(() => {
+        for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    // An installed C-Gate at `version` (e.g. 3.7.1_2287) with a project DB.
+    function setup(installedVersion) {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgate-downgrade-'));
+        tmpDirs.push(dir);
+        const cgateDir = path.join(dir, 'cgate');
+        const shareDir = path.join(dir, 'share');
+        fs.mkdirSync(path.join(cgateDir, 'Projects', 'HOME'), { recursive: true });
+        fs.mkdirSync(path.join(cgateDir, 'config'), { recursive: true });
+        fs.mkdirSync(shareDir);
+        const [version, build] = installedVersion.split('_');
+        fs.writeFileSync(path.join(cgateDir, 'cgate.jar'), `jar-${installedVersion}`);
+        fs.writeFileSync(path.join(cgateDir, 'BuildInfo.txt'), `Version: ${version}\nBuild: ${build}\n`);
+        fs.writeFileSync(path.join(cgateDir, '.version'), `${installedVersion}\n`);
+        fs.utimesSync(path.join(cgateDir, '.version'), 1000, 1000);
+        fs.writeFileSync(path.join(cgateDir, 'Projects', 'HOME', 'HOME.db'), 'live-project');
+        return { dir, cgateDir, shareDir };
+    }
+
+    // A Schneider-shaped upload zip carrying C-Gate `version`.
+    function writeUploadZip(shareDir, fullVersion, mtime = 5000) {
+        const [version, build] = fullVersion.split('_');
+        const payload = new AdmZip();
+        payload.addFile('cgate/cgate.jar', Buffer.from(`jar-${fullVersion}`));
+        payload.addFile('cgate/BuildInfo.txt', Buffer.from(`Version: ${version}\nBuild: ${build}\n`));
+        const wrapper = new AdmZip();
+        wrapper.addFile('C-Gate 3 Release Notes.pdf', Buffer.from('notes'));
+        wrapper.addFile(`cgate-${fullVersion}.zip`, payload.toBuffer());
+        const file = path.join(shareDir, `C-Gate_${fullVersion}.zip`);
+        fs.writeFileSync(file, wrapper.toBuffer());
+        fs.utimesSync(file, mtime, mtime);
+        return file;
+    }
+
+    function run({ dir, cgateDir, shareDir }, config) {
+        const counterFile = path.join(dir, 'curl-count');
+        const env = {
+            ...process.env,
+            CGW_INSTALL_SCRIPT: SCRIPT,
+            CGATEWEB_SERIAL_DEVICE_LIB: SERIAL_DEVICE_LIB,
+            CGATEWEB_SUPERVISOR_WAIT_LIB: SUPERVISOR_WAIT_LIB,
+            CGATEWEB_SHARE_CGATE_DIR: shareDir,
+            CGATE_DIR: cgateDir,
+            CGW_CURL_COUNTER: counterFile,
+            CGW_TEST_cgate_mode: 'managed'
+        };
+        for (const [k, v] of Object.entries(config)) env[`CGW_TEST_${k}`] = v;
+        const script = `
+            set -u
+            ${BASHIO_STUB_WITH_LOGS}
+            sleep() { :; }
+            ${SHA256SUM_SHIM}
+            curl() {
+                echo 1 >> "$CGW_CURL_COUNTER"
+                printf "000"; return 7
+            }
+            source "$CGW_INSTALL_SCRIPT"
+        `;
+        let status = 0;
+        let output;
+        try {
+            output = execFileSync('bash', ['-c', script], { encoding: 'utf8', env, stdio: 'pipe' });
+        } catch (err) {
+            status = err.status;
+            output = `${err.stdout || ''}${err.stderr || ''}`;
+        }
+        const curlCalls = fs.existsSync(counterFile)
+            ? fs.readFileSync(counterFile, 'utf8').trim().split('\n').length
+            : 0;
+        return { status, output, curlCalls };
+    }
+
+    const read = (p) => fs.readFileSync(p, 'utf8');
+
+    test('refuses a force reinstall from the built-in 3.3.2 download over 3.7.1, before downloading', () => {
+        const env = setup('3.7.1_2287');
+        const r = run(env, { cgate_install_source: 'download', cgate_force_reinstall: 'true' });
+        expect(r.status).toBe(0);
+        expect(r.curlCalls).toBe(0);
+        expect(r.output).toMatch(/Not installing C-Gate 3\.3\.2_1855 from download: it is older than the installed C-Gate 3\.7\.1_2287/);
+        expect(r.output).toMatch(/The built-in download is C-Gate 3\.3\.2\./);
+        expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.7.1_2287');
+        expect(read(path.join(env.cgateDir, '.version'))).toBe('3.7.1_2287\n');
+        expect(read(path.join(env.cgateDir, 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+        expect(fs.existsSync(path.join(env.cgateDir, '.project-resync-pending'))).toBe(false);
+    });
+
+    test('still reinstalls from the download when the installed C-Gate is the same 3.3.2', () => {
+        const env = setup('3.3.2_1855');
+        const r = run(env, { cgate_install_source: 'download', cgate_force_reinstall: 'true' });
+        // The stubbed curl fails, which proves the download was attempted.
+        expect(r.curlCalls).toBeGreaterThan(0);
+        expect(r.output).not.toMatch(/Not installing C-Gate/);
+    });
+
+    test('refuses an automatic upload upgrade to an older zip, and does not retry it next boot', () => {
+        const env = setup('3.7.1_2287');
+        writeUploadZip(env.shareDir, '3.3.2_1855');
+        const first = run(env, { cgate_install_source: 'upload' });
+        expect(first.status).toBe(0);
+        expect(first.output).toMatch(/Not installing C-Gate 3\.3\.2_1855 from upload/);
+        expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.7.1_2287');
+        expect(read(path.join(env.cgateDir, '.version'))).toBe('3.7.1_2287\n');
+        expect(fs.existsSync(path.join(env.cgateDir, '.project-resync-pending'))).toBe(false);
+
+        const second = run(env, { cgate_install_source: 'upload' });
+        expect(second.output).not.toMatch(/Not installing C-Gate/);
+        expect(second.output).toMatch(/C-Gate already installed/);
+    });
+
+    test('installs an older uploaded zip when force reinstall asks for it, keeping C-Gate\'s project copy', () => {
+        const env = setup('3.7.1_2287');
+        writeUploadZip(env.shareDir, '3.3.2_1855');
+        const r = run(env, { cgate_install_source: 'upload', cgate_force_reinstall: 'true' });
+        expect(r.status).toBe(0);
+        expect(r.output).toMatch(/Installing C-Gate 3\.3\.2_1855 over the newer 3\.7\.1_2287/);
+        expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.3.2_1855');
+        expect(read(path.join(env.cgateDir, '.version'))).toBe('3.3.2_1855\n');
+        expect(read(path.join(env.cgateDir, 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+        expect(fs.existsSync(path.join(env.cgateDir, '.project-resync-pending'))).toBe(false);
+    });
+
+    test('upgrades to a newer uploaded zip as before, marking the project for reload', () => {
+        const env = setup('3.7.1_2287');
+        writeUploadZip(env.shareDir, '3.8.0_2348');
+        const r = run(env, { cgate_install_source: 'upload' });
+        expect(r.status).toBe(0);
+        expect(r.output).not.toMatch(/Not installing C-Gate/);
+        expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.8.0_2348');
+        expect(read(path.join(env.cgateDir, '.version'))).toBe('3.8.0_2348\n');
+        expect(read(path.join(env.cgateDir, '.project-resync-pending'))).toBe('3.7.1_2287\n');
     });
 });
