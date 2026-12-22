@@ -29,13 +29,16 @@ panel_icon: "mdi:label-outline"
 panel_title: "C-Bus Labels"
 
 # Supervisor restarts the add-on when this probe fails. The Dockerfile also has
-# a HEALTHCHECK against the same port, but Supervisor does not consume Docker
+# a HEALTHCHECK against the same endpoint, but Supervisor does not consume Docker
 # healthchecks for add-ons - it uses this key - so without it a wedged add-on
 # was left running and Home Assistant still showed it as "Started". The web
 # server binds only after settings load and MQTT/C-Gate wiring is up, so a
 # refused connection here is a real failure rather than a slow start. The
 # Dockerfile's 180s start-period covers managed mode downloading C-Gate.
-watchdog: "tcp://[HOST]:[PORT:8080]"
+# HTTP rather than TCP: the kernel accepts a TCP connection even while the
+# Node.js event loop is blocked, so only an HTTP answer proves the bridge is
+# responsive. /healthz is public, unthrottled, and independent of C-Gate state.
+watchdog: "http://[HOST]:[PORT:8080]/healthz"
 
 ports:
   "8080/tcp": null
