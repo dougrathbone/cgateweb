@@ -45,7 +45,9 @@ configuration:
     description: >-
       Utilisé uniquement en mode géré. "download" télécharge C-Gate
       automatiquement. "upload" recherche un fichier zip que vous placez dans
-      /share/cgate/.
+      /share/cgate/. Le téléchargement intégré est C-Gate 3.3.2 ; les versions
+      plus récentes exigent un compte Schneider, utilisez donc "upload" pour
+      celles-ci.
   cgate_download_url:
     name: URL de téléchargement de C-Gate
     description: >-
@@ -66,7 +68,10 @@ configuration:
       C-Gate depuis la source d'installation au prochain démarrage (vos bases de
       données de projet et la configuration sont conservées) ; en mode upload,
       vous pouvez aussi déposer un zip plus récent dans /share/cgate.
-      Désactivez-la après la mise à jour.
+      Désactivez-la après la mise à jour. Une réinstallation ne remplace jamais
+      un C-Gate installé plus récent par un plus ancien, sauf un zip plus ancien
+      que vous placez dans /share/cgate avec la source d'installation sur
+      "upload".
   cgate_log_max_mb:
     name: Taille maximale des journaux C-Gate
     description: >-

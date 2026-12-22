@@ -559,63 +559,80 @@ configuration:
         Only used in managed mode. "download" fetches C-Gate automatically.
         "upload" looks for a zip file you place in /share/cgate/. Leave this
         unset and a zip already in that folder is used instead of the download.
+        The built-in download is C-Gate 3.3.2; newer versions need a Schneider login, so use upload for them.
       de: >-
         Nur im Managed-Modus verwendet. "download" lädt C-Gate automatisch
         herunter. "upload" sucht nach einer ZIP-Datei, die Sie in /share/cgate/
         ablegen.
+        Der integrierte Download ist C-Gate 3.3.2; neuere Versionen erfordern ein Schneider-Login, verwenden Sie dafür "upload".
       es: >-
         Solo se usa en modo gestionado. "download" descarga C-Gate
         automáticamente. "upload" busca un archivo zip que usted coloque en
         /share/cgate/.
+        La descarga integrada es C-Gate 3.3.2; las versiones más nuevas requieren una cuenta de Schneider, así que use "upload" para ellas.
       fr: >-
         Utilisé uniquement en mode géré. "download" télécharge C-Gate
         automatiquement. "upload" recherche un fichier zip que vous placez dans
         /share/cgate/.
+        Le téléchargement intégré est C-Gate 3.3.2 ; les versions plus récentes exigent un compte Schneider, utilisez donc "upload" pour celles-ci.
       it: >-
         Utilizzato solo in modalità gestita. "download" scarica C-Gate
         automaticamente. "upload" cerca un file zip posizionato in
         /share/cgate/.
+        Il download integrato è C-Gate 3.3.2; le versioni più recenti richiedono un login Schneider, quindi usa "upload" per queste.
       nl: >-
         Alleen gebruikt in beheerde modus. "download" haalt C-Gate automatisch
         op. "upload" zoekt naar een zipbestand dat u in /share/cgate/ plaatst.
+        De ingebouwde download is C-Gate 3.3.2; nieuwere versies vereisen een Schneider-login, gebruik daarvoor "upload".
       pt: >-
         Usado apenas no modo gerenciado. "download" transfere o C-Gate
         automaticamente. "upload" procura um ficheiro zip que colocou em
         /share/cgate/.
+        O download integrado é o C-Gate 3.3.2; versões mais recentes exigem login na Schneider, por isso use "upload" para elas.
       ru: >-
         Используется только в управляемом режиме. "download" загружает C-Gate
         автоматически. "upload" ищет zip-файл, который вы разместили в
         /share/cgate/.
+        Встроенная загрузка — C-Gate 3.3.2; для более новых версий нужен вход в Schneider, поэтому используйте для них "upload".
       zh: >-
         仅在托管模式下使用。"download" 自动下载 C-Gate。"upload" 查找您 放置在 /share/cgate/ 中的 zip
         文件。
+        内置下载为 C-Gate 3.3.2；更新的版本需要登录 Schneider，因此请使用 "upload"。
       ja: >-
         マネージドモードでのみ使用されます。"download" は C-Gate を自動的に ダウンロードします。"upload" は
         /share/cgate/ に配置した zip ファイル を使用します。
+        内蔵ダウンロードは C-Gate 3.3.2 です。新しいバージョンには Schneider へのログインが必要なため、"upload" を使用してください。
       ko: >-
         관리 모드에서만 사용됩니다. "download"는 C-Gate를 자동으로 다운로드합니다. "upload"는
         /share/cgate/에 배치한 zip 파일을 사용합니다.
+        기본 제공 다운로드는 C-Gate 3.3.2입니다. 최신 버전은 Schneider 로그인이 필요하므로 "upload"를 사용하세요.
       pl: >-
         Używane tylko w trybie zarządzanym. "download" pobiera C-Gate
         automatycznie. "upload" szuka pliku zip umieszczonego w /share/cgate/.
+        Wbudowane pobieranie to C-Gate 3.3.2; nowsze wersje wymagają logowania do Schneider, więc użyj dla nich "upload".
       sv: >-
         Används bara i hanterat läge. "download" hämtar C-Gate automatiskt.
         "upload" letar efter en zip-fil som du placerat i /share/cgate/.
+        Den inbyggda nedladdningen är C-Gate 3.3.2; nyare versioner kräver inloggning hos Schneider, så använd "upload" för dem.
       no: >-
         Brukes bare i administrert modus. "download" henter C-Gate automatisk.
         "upload" ser etter en zip-fil du har plassert i /share/cgate/.
+        Den innebygde nedlastingen er C-Gate 3.3.2; nyere versjoner krever innlogging hos Schneider, så bruk "upload" for dem.
       da: >-
         Bruges kun i administreret tilstand. "download" henter C-Gate
         automatisk. "upload" leder efter en zip-fil du har placeret i
         /share/cgate/.
+        Den indbyggede download er C-Gate 3.3.2; nyere versioner kræver login hos Schneider, så brug "upload" til dem.
       cs: >-
         Používá se pouze ve spravovaném režimu. "download" stáhne C-Gate
         automaticky. "upload" hledá zip soubor, který jste umístili do
         /share/cgate/.
+        Vestavěné stahování je C-Gate 3.3.2; novější verze vyžadují přihlášení u Schneider, proto pro ně použijte "upload".
       uk: >-
         Використовується лише в керованому режимі. "download" завантажує C-Gate
         автоматично. "upload" шукає zip-файл, який ви розмістили в
         /share/cgate/.
+        Вбудоване завантаження — C-Gate 3.3.2; новіші версії потребують входу в Schneider, тому використовуйте для них "upload".
   cgate_download_url:
     name:
       en: C-Gate Download URL
@@ -796,6 +813,7 @@ configuration:
         zip into /share/cgate and it upgrades automatically. Turn this back off
         after the upgrade. Current Toolkit needs C-Gate 3.8.0, which is not the
         built-in download.
+        A reinstall never replaces a newer installed C-Gate with an older one, except an older zip you put in /share/cgate with install source set to upload.
       de: >-
         Nur im Managed-Modus. Einmal installiert, bleibt C-Gate normalerweise
         unverändert. Aktivieren Sie dies, um C-Gate beim nächsten Start aus der
@@ -803,6 +821,7 @@ configuration:
         Projekt-Datenbanken und Konfiguration bleiben erhalten); im Upload-Modus
         können Sie stattdessen eine neuere zip in /share/cgate ablegen. Schalten
         Sie dies nach dem Upgrade wieder aus.
+        Eine Neuinstallation ersetzt nie ein neueres installiertes C-Gate durch ein älteres, außer eine ältere zip, die Sie mit Installationsquelle "upload" in /share/cgate ablegen.
       es: >-
         Solo se usa en modo gestionado. Una vez instalado, C-Gate normalmente se
         mantiene tal cual. Actívelo para reinstalar/actualizar C-Gate desde la
@@ -810,6 +829,7 @@ configuration:
         proyecto y la configuración se conservan); en modo de carga puede
         colocar un zip más reciente en /share/cgate. Desactívelo después de la
         actualización.
+        Una reinstalación nunca reemplaza un C-Gate instalado más nuevo por uno más antiguo, salvo un zip más antiguo que coloque en /share/cgate con la fuente de instalación en "upload".
       fr: >-
         Utilisé uniquement en mode géré. Une fois installé, C-Gate est
         normalement conservé tel quel. Activez cette option pour
@@ -817,6 +837,7 @@ configuration:
         prochain démarrage (vos bases de données de projet et la configuration
         sont conservées) ; en mode upload, vous pouvez aussi déposer un zip plus
         récent dans /share/cgate. Désactivez-la après la mise à jour.
+        Une réinstallation ne remplace jamais un C-Gate installé plus récent par un plus ancien, sauf un zip plus ancien que vous placez dans /share/cgate avec la source d'installation sur "upload".
       it: >-
         Usato solo in modalità gestita. Una volta installato, C-Gate viene
         normalmente mantenuto invariato. Attiva questa opzione per
@@ -824,6 +845,7 @@ configuration:
         prossimo avvio (i database del progetto e la configurazione vengono
         conservati); in modalità upload puoi invece inserire uno zip più recente
         in /share/cgate. Disattivala dopo l'aggiornamento.
+        Una reinstallazione non sostituisce mai un C-Gate installato più recente con uno più vecchio, tranne uno zip più vecchio che inserisci in /share/cgate con la fonte di installazione su "upload".
       nl: >-
         Alleen gebruikt in managed-modus. Eenmaal geïnstalleerd blijft C-Gate
         normaal gesproken ongewijzigd. Schakel dit in om C-Gate bij de volgende
@@ -831,6 +853,7 @@ configuration:
         projectdatabases en configuratie blijven behouden); in upload-modus kunt
         u in plaats daarvan een nieuwere zip in /share/cgate plaatsen. Schakel
         dit na de upgrade weer uit.
+        Een herinstallatie vervangt nooit een nieuwere geïnstalleerde C-Gate door een oudere, behalve een oudere zip die u in /share/cgate plaatst met installatiebron "upload".
       pt: >-
         Usado apenas no modo gerido. Depois de instalado, o C-Gate normalmente é
         mantido como está. Ative isto para reinstalar/atualizar o C-Gate a
@@ -838,6 +861,7 @@ configuration:
         dados de projeto e a configuração são preservadas); no modo de
         carregamento pode antes colocar um zip mais recente em /share/cgate.
         Desative isto após a atualização.
+        Uma reinstalação nunca substitui um C-Gate instalado mais recente por um mais antigo, exceto um zip mais antigo que coloque em /share/cgate com a origem de instalação em "upload".
       ru: >-
         Используется только в управляемом режиме. После установки C-Gate обычно
         остаётся без изменений. Включите этот параметр, чтобы
@@ -845,18 +869,22 @@ configuration:
         запуске (ваши базы данных проекта и конфигурация сохраняются); в режиме
         загрузки можно вместо этого поместить более новый zip в /share/cgate.
         Выключите его после обновления.
+        Переустановка никогда не заменяет установленный более новый C-Gate более старым, кроме более старого zip, который вы положили в /share/cgate при источнике установки "upload".
       zh: >-
         仅在托管模式下使用。C-Gate 安装后通常保持不变。启用此选项可在下次启动时从安装源重新安装/升级
         C-Gate（您的项目数据库和配置会被保留）；在上传模式下，您也可以将较新的 zip 放入 /share/cgate。升级完成后请将其关闭。
+        重新安装绝不会用较旧的 C-Gate 替换已安装的较新版本，除非您将较旧的 zip 放入 /share/cgate 并将安装来源设为 "upload"。
       ja: >-
         マネージドモードでのみ使用されます。一度インストールすると、C-Gate
         は通常そのまま維持されます。これを有効にすると、次回起動時にインストールソースから C-Gate
         を再インストール／アップグレードします（プロジェクトのデータベースと設定は保持されます）。アップロードモードでは、代わりに新しい zip を
         /share/cgate に置くこともできます。アップグレード後はオフに戻してください。
+        再インストールで、インストール済みの新しい C-Gate が古いものに置き換えられることはありません。ただし、インストールソースを "upload" にして /share/cgate に置いた古い zip は例外です。
       ko: >-
         관리 모드에서만 사용됩니다. C-Gate는 설치된 후 일반적으로 그대로 유지됩니다. 이 옵션을 켜면 다음 시작 시 설치 소스에서
         C-Gate를 다시 설치/업그레이드합니다(프로젝트 데이터베이스와 구성은 유지됩니다). 업로드 모드에서는 대신 최신 zip을
         /share/cgate에 넣을 수 있습니다. 업그레이드 후에는 다시 꺼 주세요.
+        재설치는 설치된 최신 C-Gate를 이전 버전으로 바꾸지 않습니다. 단, 설치 소스를 "upload"로 설정하고 /share/cgate에 넣은 이전 zip은 예외입니다.
       pl: >-
         Używane tylko w trybie zarządzanym. Po zainstalowaniu C-Gate zwykle
         pozostaje bez zmian. Włącz tę opcję, aby przy następnym uruchomieniu
@@ -864,18 +892,21 @@ configuration:
         danych projektu i konfiguracja zostają zachowane); w trybie przesyłania
         możesz zamiast tego umieścić nowszy zip w /share/cgate. Wyłącz ją po
         aktualizacji.
+        Ponowna instalacja nigdy nie zastępuje nowszego zainstalowanego C-Gate starszym, chyba że jest to starszy zip umieszczony w /share/cgate ze źródłem instalacji "upload".
       sv: >-
         Används endast i hanterat läge. När C-Gate väl är installerat behålls
         det normalt som det är. Aktivera detta för att installera om/uppgradera
         C-Gate från installationskällan vid nästa start (dina projektdatabaser
         och konfiguration bevaras); i uppladdningsläge kan du i stället lägga en
         nyare zip i /share/cgate. Stäng av detta efter uppgraderingen.
+        En ominstallation ersätter aldrig en nyare installerad C-Gate med en äldre, utom en äldre zip som du placerar i /share/cgate med installationskälla "upload".
       no: >-
         Brukes bare i administrert modus. Når C-Gate er installert, beholdes det
         vanligvis som det er. Slå på dette for å installere/oppgradere C-Gate på
         nytt fra installasjonskilden ved neste oppstart (prosjektdatabasene og
         konfigurasjonen beholdes); i opplastingsmodus kan du i stedet legge en
         nyere zip i /share/cgate. Slå det av igjen etter oppgraderingen.
+        En reinstallasjon erstatter aldri en nyere installert C-Gate med en eldre, unntatt en eldre zip du legger i /share/cgate med installasjonskilde "upload".
       da: >-
         Bruges kun i administreret tilstand. Når C-Gate først er installeret,
         bevares det normalt, som det er. Slå dette til for at
@@ -883,12 +914,14 @@ configuration:
         (dine projektdatabaser og konfiguration bevares); i upload-tilstand kan
         du i stedet lægge en nyere zip i /share/cgate. Slå det fra igen efter
         opgraderingen.
+        En geninstallation erstatter aldrig en nyere installeret C-Gate med en ældre, undtagen en ældre zip, du lægger i /share/cgate med installationskilde "upload".
       cs: >-
         Používá se pouze ve spravovaném režimu. Po instalaci zůstává C-Gate
         obvykle beze změny. Tuto možnost zapněte, chcete-li při příštím spuštění
         přeinstalovat/aktualizovat C-Gate ze zdroje instalace (databáze projektu
         a konfigurace zůstanou zachovány); v režimu nahrávání můžete místo toho
         umístit novější zip do /share/cgate. Po aktualizaci ji opět vypněte.
+        Přeinstalace nikdy nenahradí novější nainstalovaný C-Gate starším, kromě staršího zipu, který vložíte do /share/cgate se zdrojem instalace "upload".
       uk: >-
         Використовується лише в керованому режимі. Після встановлення C-Gate
         зазвичай залишається без змін. Увімкніть цей параметр, щоб під час
@@ -896,6 +929,7 @@ configuration:
         (бази даних проєкту та конфігурація зберігаються); у режимі завантаження
         можна натомість покласти новіший zip у /share/cgate. Вимкніть його після
         оновлення.
+        Перевстановлення ніколи не замінює встановлений новіший C-Gate старішим, окрім старішого zip, який ви поклали в /share/cgate з джерелом встановлення "upload".
   cgate_log_max_mb:
     name:
       en: Maximum C-Gate Log Size

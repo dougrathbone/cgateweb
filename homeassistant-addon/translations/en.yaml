@@ -41,7 +41,9 @@ configuration:
     description: >-
       Only used in managed mode. "download" fetches C-Gate automatically.
       "upload" looks for a zip file you place in /share/cgate/. Leave this unset
-      and a zip already in that folder is used instead of the download.
+      and a zip already in that folder is used instead of the download. The
+      built-in download is C-Gate 3.3.2; newer versions need a Schneider login,
+      so use upload for them.
   cgate_download_url:
     name: C-Gate Download URL
     description: >-
@@ -62,7 +64,9 @@ configuration:
       download is. In upload mode you can instead just drop a newer zip into
       /share/cgate and it upgrades automatically. Turn this back off after the
       upgrade. Current Toolkit needs C-Gate 3.8.0, which is not the built-in
-      download.
+      download. A reinstall never replaces a newer installed C-Gate with an
+      older one, except an older zip you put in /share/cgate with install source
+      set to upload.
   cgate_log_max_mb:
     name: Maximum C-Gate Log Size
     description: >-

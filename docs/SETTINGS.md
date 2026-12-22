@@ -499,7 +499,7 @@ These add-on options never reach the Node process; they are consumed by the cont
 | Add-on option | Purpose |
 |---|---|
 | `cgate_download_sha256` | SHA256 of the C-Gate zip; installs fail on mismatch. |
-| `cgate_force_reinstall` | Reinstall/upgrade managed C-Gate on the next start. |
+| `cgate_force_reinstall` | Reinstall/upgrade managed C-Gate on the next start. Never replaces a newer installed C-Gate with an older one unless that zip was uploaded. |
 | `cgate_external_clients` | Addresses allowed to connect to the managed C-Gate (for C-Bus Toolkit), each with an access `level`. C-Gate has no authentication on its ports. |
 
 ---
