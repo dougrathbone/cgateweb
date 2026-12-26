@@ -11,6 +11,33 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.1](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.1) - 2026-12-26
+
+### Fixed
+
+- **Managed C-Gate upgrades preserve project databases safely on persistent storage.** Backups stay outside temporary directories and are removed only after restore succeeds.
+- **Reinstalling managed C-Gate no longer downgrades an existing newer version.** Deliberate downgrades still work from an uploaded zip with force reinstall enabled. ([#202](https://github.com/dougrathbone/cgateweb/issues/202))
+- **Fast reconnects no longer leave the add-on stuck reporting not ready.** Readiness now updates immediately when connections recover within the startup debounce window.
+- **Debounced thermostat setpoint changes no longer turn an off unit back on.** A queued setpoint now checks the live mode before waking the zone.
+- **Command queue backpressure no longer sends duplicate C-Gate commands.** Queued writes no longer report failure when the socket buffer fills up.
+- **Malformed MQTT command topics with extra segments or missing addresses are rejected.** Only complete topics for each command type are accepted.
+- **Auto-detected MQTT brokers using TLS now connect over TLS automatically.** The add-on also mounts the Home Assistant SSL folder so custom CA certificates can be read.
+- **MQTT air-conditioning control now works when Home Assistant discovery is disabled.** Control writes no longer require discovery to be enabled.
+- **The last failing command pool connection now reports the pool unhealthy.** Error disconnects notify the manager the same way clean closes do.
+
+### Changed
+
+- **The Supervisor watchdog and container health check now probe the HTTP health endpoint.** Health checks confirm the bridge is responsive rather than only checking an open TCP port.
+- **Managed C-Gate log files are now excluded from Home Assistant backups.** Backups stay smaller without rotating C-Gate log output.
+- **Command pool startup fails fast when C-Gate refuses connections.** Startup no longer waits out the full connect timeout on an immediate refusal.
+- **Base image and dependency updates, with no change to behaviour.** Updates the add-on Alpine base image to 3.25 and bumps the MQTT client library.
+
+### Security
+
+- **Numeric alarm PINs, MQTT broker URLs, and the ingress base path are now redacted in logs.** Credentials and session tokens are no longer written to startup or debug output.
+- **Checksum verification on nested C-Gate wrapper archives now extracts only the verified inner payload.** Unverified sibling files in the outer archive are never installed.
+- **SQLite project label imports now reject database views and run in a timed worker.** Crafted or corrupt databases can no longer freeze the bridge.
+
 ## [1.41.0](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.0) - 2026-12-07
 
 ### Fixed
