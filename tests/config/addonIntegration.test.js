@@ -45,8 +45,15 @@ describe('Addon Configuration Integration', () => {
             expect(configYaml.ports['20125/tcp']).toBe(20125);
         });
 
-        test('should mount share for C-Gate uploads', () => {
+        test('should mount share for C-Gate uploads and ssl for MQTT CA certificates', () => {
             expect(configYaml.map).toContain('share:ro');
+            expect(configYaml.map).toContain('ssl:ro');
+        });
+
+        test('should exclude managed C-Gate logs from Home Assistant backups', () => {
+            expect(configYaml.backup_exclude).toEqual(
+                expect.arrayContaining(['cgate/logs/*', 'cgate/log/*', 'cgate/event*.log'])
+            );
         });
     });
 
@@ -63,11 +70,10 @@ describe('Addon Configuration Integration', () => {
         test('every required schema entry should have a corresponding option', () => {
             const options = Object.keys(configYaml.options);
             const schema = configYaml.schema;
-            // Required schema fields (no ?) must either be in options or be array types
-            // (HA treats arrays as optional even without ?)
+            // Every non-optional schema field (including array/object-list fields,
+            // which cannot use ?) must have a default in options for HA upgrades.
             for (const [key, type] of Object.entries(schema)) {
-                const typeStr = Array.isArray(type) ? JSON.stringify(type) : String(type);
-                const isOptional = typeStr.endsWith('?') || typeStr.endsWith('?"]') || Array.isArray(type);
+                const isOptional = typeof type === 'string' && type.trim().endsWith('?');
                 if (!isOptional) {
                     expect(options).toContain(key);
                 }

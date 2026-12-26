@@ -1074,6 +1074,43 @@ describe('ConfigLoader', () => {
 
             expect(warnSpy).not.toHaveBeenCalled();
         });
+
+        test('should enable mqttUseTls when Supervisor reports ssl: true on default broker', async () => {
+            const loader = createLoaderWithMockApi({
+                data: { host: 'core-mosquitto', port: 8883, username: 'u', password: 'p', ssl: true }
+            });
+            EnvironmentDetector.mockImplementation(() => mockEnvironmentDetector);
+
+            const settings = { mqtt: 'core-mosquitto:1883', mqttUseTls: false };
+            await loader.applyMqttAutoDetection(settings);
+
+            expect(settings.mqtt).toBe('core-mosquitto:8883');
+            expect(settings.mqttUseTls).toBe(true);
+        });
+
+        test('should respect explicit mqtt_use_tls: false even when Supervisor reports ssl: true', async () => {
+            const loader = createLoaderWithMockApi({
+                data: { host: 'core-mosquitto', port: 8883, username: 'u', password: 'p', ssl: true }
+            });
+            EnvironmentDetector.mockImplementation(() => mockEnvironmentDetector);
+
+            const settings = { mqtt: 'core-mosquitto:1883', mqttUseTls: false, _mqtt_use_tls_explicit: true };
+            await loader.applyMqttAutoDetection(settings);
+
+            expect(settings.mqttUseTls).toBe(false);
+        });
+
+        test('should not enable mqttUseTls from Supervisor when broker is explicitly configured', async () => {
+            const loader = createLoaderWithMockApi({
+                data: { host: 'core-mosquitto', port: 8883, username: 'u', password: 'p', ssl: true }
+            });
+            EnvironmentDetector.mockImplementation(() => mockEnvironmentDetector);
+
+            const settings = { mqtt: 'my-broker.local:1883', mqttUseTls: false };
+            await loader.applyMqttAutoDetection(settings);
+
+            expect(settings.mqttUseTls).toBe(false);
+        });
     });
 
     describe('caching and reloading', () => {
@@ -1307,7 +1344,7 @@ describe('ConfigLoader', () => {
             expect(config.mqttUseTls).toBe(true);
         });
 
-        test('should not set mqttUseTls when mqtt_use_tls is false', () => {
+        test('should not set mqttUseTls when mqtt_use_tls is false, and mark it explicit', () => {
             const options = { ...baseAddonOptions, mqtt_use_tls: false };
             fs.existsSync.mockReturnValue(true);
             fs.readFileSync.mockReturnValue(JSON.stringify(options));
@@ -1315,6 +1352,23 @@ describe('ConfigLoader', () => {
             const config = configLoader.load();
 
             expect(config.mqttUseTls).toBeUndefined();
+            expect(config._mqtt_use_tls_explicit).toBe(true);
+        });
+
+        test('should map cbus_aircon_control_enabled even when ha_discovery_enabled is false', () => {
+            const options = {
+                ...baseAddonOptions,
+                ha_discovery_enabled: false,
+                cbus_aircon_app_id: 172,
+                cbus_aircon_control_enabled: true
+            };
+            fs.existsSync.mockReturnValue(true);
+            fs.readFileSync.mockReturnValue(JSON.stringify(options));
+
+            const config = configLoader.load();
+
+            expect(config.cbus_aircon_app_id).toBe('172');
+            expect(config.cbus_aircon_control_enabled).toBe(true);
         });
 
         test('should set mqttCaFile when mqtt_ca_file is provided', () => {

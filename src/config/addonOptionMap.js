@@ -65,7 +65,11 @@ const ADDON_OPTION_MAP = [
     { src: 'ha_discovery_auto_type_name_heuristics', dst: 'ha_discovery_auto_type_name_heuristics', kind: 'boolDefined', when: 'haDiscovery' },
     { src: 'ha_discovery_type_from_label_prefix', dst: 'ha_discovery_type_from_label_prefix', kind: 'boolDefined', when: 'haDiscovery' },
     { src: 'ha_discovery_type_from_unit', dst: 'ha_discovery_type_from_unit', kind: 'boolDefined', when: 'haDiscovery' },
-    { src: 'cbus_aircon_control_enabled', dst: 'cbus_aircon_control_enabled', kind: 'boolDefined', when: 'haDiscovery' },
+    // Not gated on 'haDiscovery' (same reason as cbus_aircon_app_id and
+    // cbus_security_*_enabled): native aircon write topics work over plain
+    // MQTT, so an MQTT-only install that opts in must not lose control with
+    // discovery off.
+    { src: 'cbus_aircon_control_enabled', dst: 'cbus_aircon_control_enabled', kind: 'boolDefined' },
 
     { src: 'ha_bridge_diagnostics_enabled', dst: 'ha_bridge_diagnostics_enabled', kind: 'boolDefined' },
     { src: 'ha_bridge_diagnostics_interval_sec', dst: 'ha_bridge_diagnostics_interval_sec', kind: 'copyDefined' },

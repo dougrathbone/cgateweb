@@ -82,6 +82,12 @@ services:
 map:
   - "homeassistant_config:rw"
   - "share:ro"
+  - "ssl:ro"
+
+backup_exclude:
+  - "cgate/logs/*"
+  - "cgate/log/*"
+  - "cgate/event*.log"
 
 # ─── Options ────────────────────────────────────────────────────────
 # Only fields listed here appear in the UI by default.
