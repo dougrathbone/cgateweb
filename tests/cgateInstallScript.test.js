@@ -715,7 +715,9 @@ describeBash('cgate-install.sh helpers', () => {
         function runPruneLogs({ files, maxBytes = 1000, maxAgeDays = 7, now = Date.now() }) {
             const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgate-prune-'));
             const cgateDir = path.join(dir, 'cgate');
+            const procRoot = path.join(dir, 'proc');
             fs.mkdirSync(path.join(cgateDir, 'logs'), { recursive: true });
+            fs.mkdirSync(procRoot, { recursive: true });
             for (const spec of files) {
                 const rel = spec.path || spec;
                 const full = path.join(cgateDir, rel);
@@ -731,6 +733,7 @@ describeBash('cgate-install.sh helpers', () => {
                 CGATEWEB_INSTALL_SOURCE_ONLY: '1',
                 CGW_INSTALL_SCRIPT: SCRIPT,
                 CGATEWEB_SERIAL_DEVICE_LIB: SERIAL_DEVICE_LIB,
+                CGATEWEB_PROC_ROOT: procRoot,
                 CGW_ARG_0: cgateDir,
                 CGW_ARG_1: String(maxBytes),
                 CGW_ARG_2: String(maxAgeDays)
@@ -829,6 +832,8 @@ describeBash('cgate-install.sh helpers', () => {
         test('does not touch project databases or config', () => {
             const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgate-prune-safe-'));
             const cgateDir = path.join(dir, 'cgate');
+            const procRoot = path.join(dir, 'proc');
+            fs.mkdirSync(procRoot, { recursive: true });
             fs.mkdirSync(path.join(cgateDir, 'Projects', 'HOME'), { recursive: true });
             fs.mkdirSync(path.join(cgateDir, 'config'), { recursive: true });
             fs.writeFileSync(path.join(cgateDir, 'Projects', 'HOME', 'HOME.db'), 'db');
@@ -840,6 +845,7 @@ describeBash('cgate-install.sh helpers', () => {
                 CGATEWEB_INSTALL_SOURCE_ONLY: '1',
                 CGW_INSTALL_SCRIPT: SCRIPT,
                 CGATEWEB_SERIAL_DEVICE_LIB: SERIAL_DEVICE_LIB,
+                CGATEWEB_PROC_ROOT: procRoot,
                 CGW_ARG_0: cgateDir,
                 CGW_ARG_1: '100',
                 CGW_ARG_2: '7'
