@@ -261,6 +261,14 @@ _cgateweb_is_downgrade() {
     fi
 }
 
+# With no cgate.jar there is no install to fall back to, so a refused package
+# has to stop the start instead of being skipped.
+_cgateweb_log_reinstall_blocked() {
+    local installed="$1" incoming="$2"
+    bashio::log.error "C-Gate's program files are incomplete, and C-Gate ${incoming} is older than the ${installed} that was installed here. Not installing it, because it may not read your projects. Your projects are kept."
+    bashio::log.error "Put a zip of C-Gate ${installed} or newer in ${CGATEWEB_SHARE_CGATE_DIR}/, set cgate_install_source to upload and restart. To go back to an older C-Gate on purpose, use that zip with cgate_force_reinstall on."
+}
+
 # A downgrade happens only when the user named the exact package: a zip they
 # put in the share folder, installed by an explicit cgate_force_reinstall.
 # The download (built-in 3.3.2 or a custom URL) and the automatic upload
@@ -1566,13 +1574,22 @@ INSTALLED_CGATE_VERSION=""
 DOWNGRADE_REFUSED=0
 if [[ "${REINSTALL}" == "1" ]]; then
     INSTALLED_CGATE_VERSION=$(_cgateweb_current_cgate_version "${CGATE_DIR}")
-    if [[ "${INSTALL_SOURCE}" == "download" \
-        && "$(_cgateweb_resolve_download_url)" == "${CGATEWEB_DEFAULT_DOWNLOAD_URL}" \
-        && "$(_cgateweb_is_downgrade "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}")" == "1" ]]; then
-        _cgateweb_log_downgrade_refused "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}" "${INSTALL_SOURCE}"
-        NEED_INSTALL=0
-        REINSTALL=0
+elif [[ ! -f "${CGATE_JAR}" ]]; then
+    # An interrupted upgrade leaves no jar, but .version still records which
+    # C-Gate wrote the projects. BuildInfo.txt may be half-copied by then.
+    INSTALLED_CGATE_VERSION="${PREVIOUS_CGATE_VERSION}"
+fi
+
+if [[ "${INSTALL_SOURCE}" == "download" \
+    && "$(_cgateweb_resolve_download_url)" == "${CGATEWEB_DEFAULT_DOWNLOAD_URL}" \
+    && "$(_cgateweb_is_downgrade "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}")" == "1" ]]; then
+    if [[ "${REINSTALL}" != "1" ]]; then
+        _cgateweb_log_reinstall_blocked "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}"
+        exit 1
     fi
+    _cgateweb_log_downgrade_refused "${INSTALLED_CGATE_VERSION}" "${CGATEWEB_DEFAULT_DOWNLOAD_VERSION}" "${INSTALL_SOURCE}"
+    NEED_INSTALL=0
+    REINSTALL=0
 fi
 
 if [[ "${NEED_INSTALL}" == "1" ]]; then
@@ -1834,13 +1851,16 @@ fi
 EXTRACTED_DIR=$(dirname "${EXTRACTED_JAR}")
 bashio::log.info "Found C-Gate installation in: ${EXTRACTED_DIR}"
 
-if [[ "${REINSTALL}" == "1" ]]; then
+if [[ -n "${INSTALLED_CGATE_VERSION}" ]]; then
     INCOMING_CGATE_VERSION=$(_cgateweb_installed_version "${EXTRACTED_DIR}" || true)
     INCOMING_CGATE_VERSION="${INCOMING_CGATE_VERSION:-${CGATE_VERSION}}"
     if [[ "$(_cgateweb_is_downgrade "${INSTALLED_CGATE_VERSION}" "${INCOMING_CGATE_VERSION}")" == "1" ]]; then
         if [[ "$(_cgateweb_downgrade_allowed "${INSTALL_SOURCE}" "${FORCED_REINSTALL}")" == "1" ]]; then
             bashio::log.warning "Installing C-Gate ${INCOMING_CGATE_VERSION} over the newer ${INSTALLED_CGATE_VERSION} because cgate_force_reinstall is on and that zip is in ${CGATEWEB_SHARE_CGATE_DIR}/."
             bashio::log.warning "C-Gate's own copy of your project is kept. If the older C-Gate shows no networks, put a project .db it can read in ${CGATEWEB_SHARE_CGATE_DIR}/tag/ and restart."
+        elif [[ "${REINSTALL}" != "1" ]]; then
+            _cgateweb_log_reinstall_blocked "${INSTALLED_CGATE_VERSION}" "${INCOMING_CGATE_VERSION}"
+            exit 1
         else
             _cgateweb_log_downgrade_refused "${INSTALLED_CGATE_VERSION}" "${INCOMING_CGATE_VERSION}" "${INSTALL_SOURCE}"
             DOWNGRADE_REFUSED=1
@@ -1912,7 +1932,7 @@ fi  # end NEED_INSTALL
 # whose marker says "unknown" are repaired without forcing a reinstall.
 _cgateweb_record_installed_version "${CGATE_DIR}" "${CGATE_VERSION:-}"
 recorded_cgate_version=$(tr -d '\r' < "${CGATE_DIR}/.version" 2>/dev/null || true)
-if [[ "${REINSTALL}" == "1" || "${RECOVERED_UPGRADE}" == "1" ]]; then
+if [[ ( "${NEED_INSTALL}" == "1" && "${DOWNGRADE_REFUSED}" != "1" ) || "${RECOVERED_UPGRADE}" == "1" ]]; then
     _cgateweb_mark_project_resync "${CGATE_DIR}" "${PREVIOUS_CGATE_VERSION}" "${recorded_cgate_version//$'\n'/}"
 fi
 if [[ "$(_cgateweb_cgate_below_recommended "${recorded_cgate_version}")" == "1" ]]; then

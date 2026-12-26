@@ -92,7 +92,9 @@ one wrote. C-Gate's previous copy is kept as
 If a C-Gate upgrade is interrupted (a power cut or a full disk), the add-on
 restores your projects and C-Gate config on the next start and continues. If the
 log says a backup was not restored, your current projects were left alone and the
-message gives the backup's location.
+message gives the backup's location. If C-Gate's program files were left
+incomplete, the add-on will not finish with an older C-Gate than you had; the log
+says which version to put in `/share/cgate/`.
 
 A reinstall does not move C-Gate backwards by accident. If the package it would
 install is older than the C-Gate already installed (for example the built-in

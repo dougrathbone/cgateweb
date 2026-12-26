@@ -1739,6 +1739,56 @@ describeBash('cgate-install.sh downgrade guard (main flow, #202)', () => {
             expect(read(path.join(env.cgateDir, 'config', 'C-GateConfig.txt'))).toMatch(/user-setting=yes/);
         });
 
+        describe('does not finish an upgrade with an older C-Gate', () => {
+            const halfCopied = (env) => interrupt(env, ['.upgrade-started', '.files-replacing']);
+            const jar = (env) => path.join(env.cgateDir, 'cgate.jar');
+
+            test.each([
+                ['the built-in download', {}],
+                ['the built-in download with force reinstall', { cgate_force_reinstall: 'true' }]
+            ])('stops before %s', (_name, extra) => {
+                const env = setup('3.7.1_2287');
+                halfCopied(env);
+                const r = run(env, { cgate_install_source: 'download', ...extra });
+                expect(r.status).not.toBe(0);
+                expect(r.output).toMatch(/3\.3\.2_1855 is older than the 3\.7\.1_2287/);
+                expect(r.curlCalls).toBe(0);
+                expect(read(db(env))).toBe('live-project');
+            });
+
+            test('stops on an older uploaded zip, and again on the next start', () => {
+                const env = setup('3.8.0_2348');
+                halfCopied(env);
+                writeUploadZip(env.shareDir, '3.7.1_2287');
+                for (let boot = 0; boot < 2; boot++) {
+                    const r = run(env, { cgate_install_source: 'upload' });
+                    expect(r.status).not.toBe(0);
+                    expect(r.output).toMatch(/3\.7\.1_2287 is older than the 3\.8\.0_2348/);
+                    expect(fs.existsSync(jar(env))).toBe(false);
+                    expect(read(db(env))).toBe('live-project');
+                }
+            });
+
+            test('allows it when force reinstall is on with that zip', () => {
+                const env = setup('3.8.0_2348');
+                halfCopied(env);
+                writeUploadZip(env.shareDir, '3.7.1_2287');
+                expectRecovered(env, run(env, { cgate_install_source: 'upload', cgate_force_reinstall: 'true' }));
+                expect(read(jar(env))).toBe('jar-3.7.1_2287');
+            });
+
+            test('finishes with a newer zip on a later start and reloads the project', () => {
+                const env = setup('3.7.1_2287');
+                halfCopied(env);
+                expect(run(env, { cgate_install_source: 'download' }).status).not.toBe(0);
+                writeUploadZip(env.shareDir, '3.8.0_2348');
+                expect(run(env, { cgate_install_source: 'upload' }).status).toBe(0);
+                expect(read(jar(env))).toBe('jar-3.8.0_2348');
+                expect(read(db(env))).toBe('live-project');
+                expect(read(path.join(env.cgateDir, '.project-resync-pending'))).toBe('3.7.1_2287\n');
+            });
+        });
+
         test('stopped while restoring: replaces a truncated project copy without reinstalling', () => {
             const env = setup('3.8.0_2348');
             interrupt(env, ['.upgrade-started', '.files-replacing', '.files-installed']);
