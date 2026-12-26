@@ -82,7 +82,7 @@ jobs:
         # itself still runs and still fails the job on a query error, so a real
         # finding in a fork PR is not silently swallowed - it just lands in the
         # job log rather than the Security tab until the branch is pushed here.
-        upload: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'always' || 'never' }}
+        upload: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'always' || 'never' }}
 
   # Single stable required check, the same pattern as "Integration test
   # (C-Gate)". Branch protection names this one job, so adding or removing a
