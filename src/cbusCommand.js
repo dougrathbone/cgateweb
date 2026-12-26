@@ -158,6 +158,21 @@ class CBusCommand {
                 return;
             }
 
+            // Enforce per-command required address segments: only gettree may
+            // omit application, and only gettree/getall may omit group.
+            if (this._commandType !== MQTT_CMD_TYPE_GETTREE && !this._application) {
+                this._logger.warn(`Missing C-Bus application address for MQTT command type: ${this._commandType}`);
+                this._isValid = false;
+                this._parsed = true;
+                return;
+            }
+            if (this._commandType !== MQTT_CMD_TYPE_GETTREE && this._commandType !== MQTT_CMD_TYPE_GETALL && !this._group) {
+                this._logger.warn(`Missing C-Bus group address for MQTT command type: ${this._commandType}`);
+                this._isValid = false;
+                this._parsed = true;
+                return;
+            }
+
             // Topic parsed successfully - payload validation may override
             this._isValid = true;
             this._parsePayload();

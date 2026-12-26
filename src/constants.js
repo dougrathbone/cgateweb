@@ -228,7 +228,7 @@ const EVENT_REGEX = /^(\w+)\s+(\w+)\s+(?:(?:\/\/\w+\/)?(\d+\/\d+\/\d+))(?:\s+(\d
 // are rejected at parse time instead of being silently truncated by parseInt.
 // Empty segments stay allowed for getall/gettree forms (e.g. cbus/write/254///gettree);
 // CBusCommand range-checks the numeric values (network 0-254, app/group 0-255).
-const COMMAND_TOPIC_REGEX = /^cbus\/write\/(\d{0,3})\/(\d{0,3})\/(\d{0,3})\/(\w+)/;
+const COMMAND_TOPIC_REGEX = /^cbus\/write\/(\d{0,3})\/(\d{0,3})\/(\d{0,3})\/(\w+)$/;
 // Security panel arm/disarm command topic. The panel has no numeric group
 // address, so this can't parse as a CBusCommand and is routed directly.
 const SECURITY_ARM_TOPIC_REGEX = /^cbus\/write\/(\d{1,3})\/(\d{1,3})\/panel\/arm$/;

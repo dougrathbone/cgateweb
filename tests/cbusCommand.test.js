@@ -550,6 +550,19 @@ describe('CBusCommand', () => {
             expect(new CBusCommand('cbus/write/254///gettree', '').isValid()).toBe(true);
         });
 
+        it('should reject topics with trailing path segments', () => {
+            expect(new CBusCommand('cbus/write/254/56/1/switch/extra', 'ON').isValid()).toBe(false);
+            expect(new CBusCommand('cbus/write/254///gettree/extra', '').isValid()).toBe(false);
+        });
+
+        it('should reject missing application or group segments for commands that require them', () => {
+            expect(new CBusCommand('cbus/write/254/56//switch', 'ON').isValid()).toBe(false);
+            expect(new CBusCommand('cbus/write/254//1/switch', 'ON').isValid()).toBe(false);
+            expect(new CBusCommand('cbus/write/254///getall', '').isValid()).toBe(false);
+            expect(new CBusCommand('cbus/write/254/203//remove', 'ON').isValid()).toBe(false);
+            expect(new CBusCommand('cbus/write/254///play', '1').isValid()).toBe(false);
+        });
+
         it('should still accept ordinary numeric segments', () => {
             const command = new CBusCommand('cbus/write/254/56/7/switch', 'ON');
             expect(command.isValid()).toBe(true);
