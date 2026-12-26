@@ -559,6 +559,26 @@ describe('CbusProjectParser — SQLite project DB (C-Bus Toolkit 1.17.x)', () =>
         }
     });
 
+    describe('worker failures', () => {
+        const fs = require('fs');
+        const os = require('os');
+        const path = require('path');
+        let dir;
+        beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgateweb-sqlite-worker-')); });
+        afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+        it.each([
+            ['throws', "throw new Error('worker blew up');", /worker blew up/],
+            ['exits without answering', 'process.exit(3);', /exited unexpectedly \(code 3\)/],
+            ['reports failure without a message', "require('worker_threads').parentPort.postMessage({ ok: false });", /parse error/]
+        ])('rejects when the worker %s', async (_name, source, expected) => {
+            const worker = path.join(dir, 'worker.js');
+            fs.writeFileSync(worker, source);
+            const parser = new CbusProjectParser({ _sqliteWorkerPath: worker });
+            await expect(parser.parse(dbBuffer, 'x.db')).rejects.toThrow(expected);
+        });
+    });
+
     it('extractSqliteLabels directly extracts rows, filters networks, and enforces schema/row limits', async () => {
         const { extractSqliteLabels } = require('../src/cbusProjectSqliteWorker');
         const res = await extractSqliteLabels(dbBuffer, { networkFilter: '254' });

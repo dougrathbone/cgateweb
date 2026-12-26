@@ -2,9 +2,10 @@
 'use strict';
 
 const { isMainThread, parentPort, workerData } = require('worker_threads');
+const { resolveSetting } = require('./config/schema');
 
 const REQUIRED_TABLES = ['_group', 'application', 'network', 'tagged_entity'];
-const DEFAULT_MAX_SQLITE_ROWS = 50000;
+const DEFAULT_MAX_SQLITE_ROWS = resolveSetting({}, 'labelImportSqliteMaxRows');
 
 let _sqlJsPromise = null;
 

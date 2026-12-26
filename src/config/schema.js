@@ -1523,6 +1523,24 @@ const SETTINGS_SCHEMA = {
         description: 'Maximum size (bytes) for POST/PUT/PATCH request bodies on the web UI\'s label-editing API. Default 10MB covers typical .cbz uploads.',
         reason: TUNING_ONLY_REASON
     },
+    labelImportSqliteTimeoutMs: {
+        key: 'labelImportSqliteTimeoutMs',
+        type: 'number',
+        default: 30000,
+        unit: 'ms',
+        exposure: 'standalone',
+        description: 'How long a Toolkit SQLite project (.db, or a .cbz holding one) may take to read before the label import is stopped.',
+        reason: 'The import runs in a worker thread, so a long one does not hold up the bridge. The limit only stops a corrupt or crafted file from running forever.'
+    },
+    labelImportSqliteMaxRows: {
+        key: 'labelImportSqliteMaxRows',
+        type: 'number',
+        default: 50000,
+        unit: 'none',
+        exposure: 'standalone',
+        description: 'Most labelled groups a Toolkit SQLite project may hold. A larger one is rejected rather than partly imported.',
+        reason: TUNING_ONLY_REASON
+    },
     cgateLineBufferMaxBytes: {
         key: 'cgateLineBufferMaxBytes',
         type: 'number',

@@ -122,6 +122,8 @@ class WebServer {
  * @param {Object} [options.deviceStateManager] - DeviceStateManager instance for device status endpoints
  * @param {Object} [options.eventStream] - Event stream interface ({ subscribe, unsubscribe, getRecent }) for the SSE endpoint
  * @param {number} [options.maxBodySizeBytes] - Maximum request body size in bytes
+ * @param {number} [options.sqliteTimeoutMs] - Time limit for reading a SQLite project on label import
+ * @param {number} [options.maxSqliteRows] - Row limit for a SQLite project on label import
  * @param {number} [options.activeDeviceWindowMs] - Window in ms for considering a device active
  * @param {number} [options.haAreasCacheTtlMs] - Home Assistant areas cache TTL in ms
  * @param {number} [options.haApiTimeoutMs] - Home Assistant API request timeout in ms
@@ -205,6 +207,8 @@ class WebServer {
             labelLoader: this.labelLoader,
             triggerAppId: this.triggerAppId,
             maxBodySizeBytes: this.maxBodySizeBytes,
+            sqliteTimeoutMs: options.sqliteTimeoutMs,
+            maxSqliteRows: options.maxSqliteRows,
             logger: this.logger
         });
         this._statusRoutes = new StatusRoutes({

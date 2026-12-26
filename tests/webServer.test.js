@@ -809,6 +809,16 @@ describe('WebServer', () => {
             expect(defaults._authFailureLimiter.maxTrackedSources).toBe(defaults.maxTrackedSources);
         });
 
+        it('passes SQLite import limits to the project parser, defaulting from the schema', () => {
+            const defaults = new WebServer({ port: 0, labelLoader: {} })._labelRoutes._parser;
+            expect(defaults.sqliteTimeoutMs).toBe(resolveSetting({}, 'labelImportSqliteTimeoutMs'));
+            expect(defaults.maxSqliteRows).toBe(resolveSetting({}, 'labelImportSqliteMaxRows'));
+
+            const custom = new WebServer({ port: 0, labelLoader: {}, sqliteTimeoutMs: 90000, maxSqliteRows: 7 })._labelRoutes._parser;
+            expect(custom.sqliteTimeoutMs).toBe(90000);
+            expect(custom.maxSqliteRows).toBe(7);
+        });
+
         it('honors webRateLimitMaxTrackedSources override for all three limiters', () => {
             const custom = new WebServer({
                 port: 0,

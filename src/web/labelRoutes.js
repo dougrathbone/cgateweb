@@ -94,14 +94,16 @@ class LabelRoutes {
      * @param {import('../labelLoader')} options.labelLoader - Label loader instance
      * @param {string|null} [options.triggerAppId] - C-Bus app ID configured as trigger groups (e.g. '202')
      * @param {number} options.maxBodySizeBytes - Maximum request body size
+     * @param {number} [options.sqliteTimeoutMs] - Time limit for reading a SQLite project
+     * @param {number} [options.maxSqliteRows] - Row limit for a SQLite project
      * @param {Object} options.logger - Logger instance
      */
-    constructor({ labelLoader, triggerAppId = null, maxBodySizeBytes, logger }) {
+    constructor({ labelLoader, triggerAppId = null, maxBodySizeBytes, sqliteTimeoutMs, maxSqliteRows, logger }) {
         this.labelLoader = labelLoader;
         this.triggerAppId = triggerAppId;
         this.maxBodySizeBytes = maxBodySizeBytes;
         this.logger = logger;
-        this._parser = new CbusProjectParser();
+        this._parser = new CbusProjectParser({ sqliteTimeoutMs, maxSqliteRows });
     }
 
     /**

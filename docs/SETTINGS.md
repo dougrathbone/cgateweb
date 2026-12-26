@@ -362,6 +362,8 @@ The web server hosts the status page and the label-editing API. Under the add-on
 | `web_max_sse_connections` | *standalone only* | integer | `32` | Cap on concurrent clients of the `/api/events/stream` SSE endpoint. A denial-of-service guard for exposed ports. |
 | `webSseKeepaliveMs` | *standalone only* | integer (ms) | `15000` | SSE comment keepalive interval, so reverse proxies do not idle-close the stream. |
 | `webMaxBodySizeBytes` | *standalone only* | integer (bytes) | `10485760` (10 MB) | Maximum `POST`/`PUT`/`PATCH` body size on the label API. The default covers typical `.cbz` project uploads. |
+| `labelImportSqliteTimeoutMs` | *standalone only* | integer (ms) | `30000` | How long a Toolkit SQLite project (`.db`, or a `.cbz` holding one) may take to read before the label import is stopped. |
+| `labelImportSqliteMaxRows` | *standalone only* | integer | `50000` | Most labelled groups a Toolkit SQLite project may hold. A larger one is rejected rather than partly imported. |
 | `web_active_device_window_ms` | *standalone only* | integer (ms) | `86400000` (24 h) | Window within which a device counts as "active" in the status page device list. |
 | `web_ha_areas_cache_ttl_ms` | *standalone only* | integer (ms) | `30000` | TTL for the cached Home Assistant areas list fetched from the Supervisor template API. |
 | `web_ha_api_timeout_ms` | *standalone only* | integer (ms) | `5000` | Timeout for outbound calls from the web UI to the HA Supervisor API. |

@@ -390,6 +390,8 @@ class _CgateWebBridgeBuild {
             maxAuthFailuresPerWindow: resolveSetting(this.settings, 'web_auth_failure_rate_limit_per_minute'),
             rateLimitWindowMs: resolveSetting(this.settings, 'webRateLimitWindowMs'),
             maxBodySizeBytes: resolveSetting(this.settings, 'webMaxBodySizeBytes'),
+            sqliteTimeoutMs: resolveSetting(this.settings, 'labelImportSqliteTimeoutMs'),
+            maxSqliteRows: resolveSetting(this.settings, 'labelImportSqliteMaxRows'),
             activeDeviceWindowMs: resolveSetting(this.settings, 'web_active_device_window_ms'),
             haAreasCacheTtlMs: resolveSetting(this.settings, 'web_ha_areas_cache_ttl_ms'),
             haApiTimeoutMs: resolveSetting(this.settings, 'web_ha_api_timeout_ms'),

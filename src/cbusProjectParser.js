@@ -4,14 +4,13 @@ const { Worker } = require('worker_threads');
 const AdmZip = require('adm-zip');
 const { parseString } = require('xml2js');
 const { createLogger } = require('./logger');
-const { DEFAULT_MAX_SQLITE_ROWS } = require('./cbusProjectSqliteWorker');
+const { resolveSetting } = require('./config/schema');
 const {
     DEFAULT_MAX_XML_BYTES,
     DEFAULT_MAX_XML_ELEMENT_TOKENS,
     assertSafeXmlDocument
 } = require('./xmlSafety');
 
-const DEFAULT_SQLITE_TIMEOUT_MS = 10000;
 const SQLITE_WORKER_PATH = path.join(__dirname, 'cbusProjectSqliteWorker.js');
 
 // Maximum total decompressed bytes we will pull out of a .cbz archive.
@@ -106,10 +105,10 @@ class CbusProjectParser {
             : DEFAULT_MAX_XML_ELEMENT_TOKENS;
         this.sqliteTimeoutMs = Number.isFinite(options.sqliteTimeoutMs) && options.sqliteTimeoutMs > 0
             ? options.sqliteTimeoutMs
-            : DEFAULT_SQLITE_TIMEOUT_MS;
+            : resolveSetting({}, 'labelImportSqliteTimeoutMs');
         this.maxSqliteRows = Number.isFinite(options.maxSqliteRows) && options.maxSqliteRows > 0
             ? options.maxSqliteRows
-            : DEFAULT_MAX_SQLITE_ROWS;
+            : resolveSetting({}, 'labelImportSqliteMaxRows');
         this._sqliteWorkerPath = options._sqliteWorkerPath || SQLITE_WORKER_PATH;
     }
 
