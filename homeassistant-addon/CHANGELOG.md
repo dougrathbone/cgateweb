@@ -11,6 +11,17 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.2](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.2) - 2026-12-26
+
+### Fixed
+
+- **An interrupted managed C-Gate upgrade now recovers on the next start.** Your projects and C-Gate config are restored automatically, and a backup left by 1.41.1 is restored only if no projects are present.
+- **A slow first start is less likely to be restarted by the Watchdog.** The health check now allows 15 minutes instead of 3.
+
+### Changed
+
+- **Toolkit project database imports now have 30 seconds instead of 10.** Standalone installs can set the time and size limits.
+
 ## [1.41.1](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.1) - 2026-12-26
 
 ### Fixed
