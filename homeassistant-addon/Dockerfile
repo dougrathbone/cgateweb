@@ -104,10 +104,12 @@ LABEL \
 # completes a TCP handshake even while the Node.js event loop is blocked, so a
 # connect-only check passes for a wedged bridge; an HTTP answer needs the loop
 # to respond. /healthz does not depend on C-Gate state, so a C-Gate outage
-# alone does not mark the container unhealthy. start-period is generous because
-# managed-mode first-boot downloads and extracts C-Gate (potentially hundreds
-# of MB on slow connections) before the bridge even starts.
-HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
+# alone does not mark the container unhealthy. Supervisor restarts an unhealthy
+# add-on when its Watchdog is on, and managed mode downloads C-Gate before the
+# bridge starts, so start-period has to outlast that: the installer allows one
+# download attempt 600s. The first passing probe ends the start period early, so
+# a long one does not delay spotting a bridge that wedges later.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=900s --retries=3 \
     CMD curl -fsS --max-time 5 http://127.0.0.1:8080/healthz >/dev/null || exit 1
 
 CMD [ "/run.sh" ]
