@@ -1633,5 +1633,83 @@ describeBash('cgate-install.sh downgrade guard (main flow, #202)', () => {
         expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.8.0_2348');
         expect(read(path.join(env.cgateDir, '.version'))).toBe('3.8.0_2348\n');
         expect(read(path.join(env.cgateDir, '.project-resync-pending'))).toBe('3.7.1_2287\n');
+        const leftoverPreserves = fs.readdirSync(env.dir).filter((f) => f.startsWith('cgate-upgrade-preserve.'));
+        expect(leftoverPreserves).toEqual([]);
+    });
+
+    test('keeps user project DBs in persistent preserve dir if restore fails during upgrade', () => {
+        const env = setup('3.7.1_2287');
+        writeUploadZip(env.shareDir, '3.8.0_2348');
+        const bashEnv = {
+            ...process.env,
+            CGW_INSTALL_SCRIPT: SCRIPT,
+            CGATEWEB_SERIAL_DEVICE_LIB: SERIAL_DEVICE_LIB,
+            CGATEWEB_SUPERVISOR_WAIT_LIB: SUPERVISOR_WAIT_LIB,
+            CGATEWEB_SHARE_CGATE_DIR: env.shareDir,
+            CGATE_DIR: env.cgateDir,
+            CGW_TEST_cgate_mode: 'managed',
+            CGW_TEST_cgate_install_source: 'upload'
+        };
+        const script = `
+            set -u
+            ${BASHIO_STUB_WITH_LOGS}
+            sleep() { :; }
+            ${SHA256SUM_SHIM}
+            cp() {
+                if [[ "$1" == "-rp" ]]; then
+                    echo "cp: No space left on device" >&2
+                    return 1
+                fi
+                command cp "$@"
+            }
+            source "$CGW_INSTALL_SCRIPT"
+        `;
+        let status = 0;
+        let output;
+        try {
+            output = execFileSync('bash', ['-c', script], { encoding: 'utf8', env: bashEnv, stdio: 'pipe' });
+        } catch (err) {
+            status = err.status;
+            output = `${err.stdout || ''}${err.stderr || ''}`;
+        }
+        expect(status).not.toBe(0);
+        expect(output).toMatch(/Failed to restore Projects/);
+        expect(output).not.toMatch(/Preserved existing project DBs and C-Gate config across the upgrade/);
+
+        const preserves = fs.readdirSync(env.dir).filter((f) => f.startsWith('cgate-upgrade-preserve.'));
+        expect(preserves).toHaveLength(1);
+        expect(read(path.join(env.dir, preserves[0], 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+    });
+
+    test('payload-pin verification installs only the verified inner zip and ignores rogue outer files', () => {
+        const crypto = require('crypto');
+        const env = setup('3.7.1_2287');
+
+        const verifiedPayload = new AdmZip();
+        verifiedPayload.addFile('cgate/cgate.jar', Buffer.from('verified-jar-3.8.0_2348'));
+        verifiedPayload.addFile('cgate/BuildInfo.txt', Buffer.from('Version: 3.8.0\nBuild: 2348\n'));
+        const verifiedPayloadBuf = verifiedPayload.toBuffer();
+        const payloadSha = crypto.createHash('sha256').update(verifiedPayloadBuf).digest('hex');
+
+        const rogueNested = new AdmZip();
+        rogueNested.addFile('cgate/cgate.jar', Buffer.from('rogue-nested-jar'));
+
+        const outer = new AdmZip();
+        outer.addFile('cgate.jar', Buffer.from('rogue-top-level-jar'));
+        outer.addFile('aaa.zip', rogueNested.toBuffer());
+        outer.addFile('lib/evil.jar', Buffer.from('evil'));
+        outer.addFile('cgate-3.8.0_2348.zip', verifiedPayloadBuf);
+
+        const uploadZip = path.join(env.shareDir, 'C-Gate_3.8.0_2348.zip');
+        fs.writeFileSync(uploadZip, outer.toBuffer());
+        fs.utimesSync(uploadZip, 5000, 5000);
+
+        const r = run(env, {
+            cgate_install_source: 'upload',
+            cgate_download_sha256: payloadSha
+        });
+        expect(r.status).toBe(0);
+        expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('verified-jar-3.8.0_2348');
+        expect(fs.existsSync(path.join(env.cgateDir, 'lib', 'evil.jar'))).toBe(false);
     });
 });

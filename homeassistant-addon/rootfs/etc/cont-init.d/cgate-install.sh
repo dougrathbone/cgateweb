@@ -298,6 +298,19 @@ _cgateweb_resolve_payload_sha256() {
     fi
 }
 
+# Echo the single nested C-Gate payload zip entry name inside a Schneider
+# wrapper zip (cgate-X.Y.Z_NNNN.zip), or nothing when there is not exactly one.
+_cgateweb_payload_entry_name() {
+    local zip_path="$1"
+    local entries count
+    entries=$(unzip -Z1 "${zip_path}" 2>/dev/null | grep -E '(^|/)cgate-[^/]*\.zip$')
+    count=$(printf '%s' "${entries}" | grep -c . || true)
+    if [[ "${count}" != "1" ]]; then
+        return 0
+    fi
+    printf '%s' "${entries}"
+}
+
 # Echo the sha256 of the C-Gate payload nested inside a Schneider wrapper zip
 # (the cgate-X.Y.Z_NNNN.zip beside the release-notes PDF), or nothing when the
 # archive holds no single such entry — a flat package, or the payload itself.
@@ -308,16 +321,55 @@ _cgateweb_resolve_payload_sha256() {
 # the whole file rather than picking one arbitrarily.
 _cgateweb_payload_sha256() {
     local zip_path="$1"
-    local entries count
-    entries=$(unzip -Z1 "${zip_path}" 2>/dev/null | grep -E '(^|/)cgate-[^/]*\.zip$')
-    count=$(printf '%s' "${entries}" | grep -c . || true)
-    if [[ "${count}" != "1" ]]; then
+    local entry
+    entry=$(_cgateweb_payload_entry_name "${zip_path}")
+    if [[ -z "${entry}" ]]; then
         return 0
     fi
     # An entry name is a match pattern to unzip, so a name carrying glob
     # metacharacters simply matches nothing and yields an empty digest, which
     # the caller treats as "no payload" — never as a passing comparison.
-    unzip -p "${zip_path}" "${entries}" 2>/dev/null | sha256sum | awk '{print $1}'
+    unzip -p "${zip_path}" "${entry}" 2>/dev/null | sha256sum | awk '{print $1}'
+}
+
+# Extract ONLY the single verified nested cgate-*.zip entry from an outer
+# archive whose checksum matched on 'payload' (not 'archive'). Sibling entries
+# in the unverified outer zip (such as a rogue top-level cgate.jar or another
+# *.zip) are never extracted into the staging directory.
+_cgateweb_extract_verified_payload() {
+    local outer_zip="$1" extract_dir="$2" expected="$3" expected_payload="${4:-}"
+    local entry payload_tmp actual_sha nested_name
+    entry=$(_cgateweb_payload_entry_name "${outer_zip}")
+    if [[ -z "${entry}" ]]; then
+        bashio::log.error "Verified C-Gate payload entry not found in archive"
+        return 1
+    fi
+    payload_tmp=$(mktemp "${WORK_DIR}/verified-payload.XXXXXX") || return 1
+    if ! unzip -p "${outer_zip}" "${entry}" > "${payload_tmp}" 2>/dev/null; then
+        bashio::log.error "Failed to extract verified C-Gate payload from archive"
+        rm -f "${payload_tmp}"
+        return 1
+    fi
+    actual_sha=$(sha256sum "${payload_tmp}" | awk '{print $1}')
+    if [[ ( -z "${expected}" || "${actual_sha}" != "${expected}" ) && ( -z "${expected_payload}" || "${actual_sha}" != "${expected_payload}" ) ]]; then
+        bashio::log.error "Extracted C-Gate payload checksum mismatch"
+        rm -f "${payload_tmp}"
+        return 1
+    fi
+    if ! _cgateweb_verify_zip_safe "${payload_tmp}"; then
+        rm -f "${payload_tmp}"
+        return 1
+    fi
+    mkdir -p "${extract_dir}"
+    if ! unzip -o "${payload_tmp}" -d "${extract_dir}" 2>&1; then
+        bashio::log.error "Failed to extract verified C-Gate payload zip"
+        rm -f "${payload_tmp}"
+        return 1
+    fi
+    rm -f "${payload_tmp}"
+    nested_name=$(basename "${entry}" .zip)
+    CGATE_VERSION="${nested_name#cgate-}"
+    return 0
 }
 
 # Decide whether a zip satisfies its pin, accepting a match on either the whole
@@ -1436,6 +1488,8 @@ fi
 if [[ "${NEED_INSTALL}" == "1" ]]; then
 
 mkdir -p "${CGATE_DIR}"
+CGATE_VERSION=""
+MATCHED_ON=""
 
 if [[ "${INSTALL_SOURCE}" == "download" ]]; then
     DOWNLOAD_URL=$(_cgateweb_resolve_download_url)
@@ -1580,10 +1634,14 @@ if [[ "${INSTALL_SOURCE}" == "download" ]]; then
     fi
 
     bashio::log.info "Download complete (${DOWNLOAD_SIZE} bytes), extracting..."
-    _cgateweb_verify_zip_safe "${TEMP_ZIP}" || exit 1
-    if ! unzip -o "${TEMP_ZIP}" -d "${WORK_DIR}/extract" 2>&1; then
-        bashio::log.error "Failed to extract C-Gate zip file"
-        exit 1
+    if [[ "${MATCHED_ON:-}" == "payload" ]]; then
+        _cgateweb_extract_verified_payload "${TEMP_ZIP}" "${WORK_DIR}/extract" "${EXPECTED_SHA256}" "${EXPECTED_PAYLOAD_SHA256}" || exit 1
+    else
+        _cgateweb_verify_zip_safe "${TEMP_ZIP}" || exit 1
+        if ! unzip -o "${TEMP_ZIP}" -d "${WORK_DIR}/extract" 2>&1; then
+            bashio::log.error "Failed to extract C-Gate zip file"
+            exit 1
+        fi
     fi
 
 elif [[ "${INSTALL_SOURCE}" == "upload" ]]; then
@@ -1607,13 +1665,15 @@ elif [[ "${INSTALL_SOURCE}" == "upload" ]]; then
     fi
     bashio::log.info "Found C-Gate zip: ${ZIP_FILE}"
     bashio::log.info "Extracting..."
+    UPLOAD_MATCHED_ON=""
+    EXPECTED_SHA256=""
     if [[ -n "${DOWNLOAD_SHA256}" ]]; then
         ACTUAL_SHA256=$(sha256sum "${ZIP_FILE}" | awk '{print $1}')
         EXPECTED_SHA256=$(echo "${DOWNLOAD_SHA256}" | tr '[:upper:]' '[:lower:]')
         # No payload pin here: an uploaded zip can be any C-Gate version, so
         # only the user's own checksum applies — matched against the whole file
         # or its nested payload, whichever they happened to compute.
-        if ! _cgateweb_zip_matches_pin "${ZIP_FILE}" "${EXPECTED_SHA256}" >/dev/null; then
+        if ! UPLOAD_MATCHED_ON=$(_cgateweb_zip_matches_pin "${ZIP_FILE}" "${EXPECTED_SHA256}"); then
             bashio::log.error "Uploaded C-Gate checksum mismatch"
             bashio::log.error "Expected: ${EXPECTED_SHA256}"
             bashio::log.error "Actual:   ${ACTUAL_SHA256}"
@@ -1624,10 +1684,14 @@ elif [[ "${INSTALL_SOURCE}" == "upload" ]]; then
         bashio::log.warning "No cgate_download_sha256 configured; integrity verification skipped for uploaded C-Gate zip"
     fi
 
-    _cgateweb_verify_zip_safe "${ZIP_FILE}" || exit 1
-    if ! unzip -o "${ZIP_FILE}" -d "${WORK_DIR}/extract" 2>&1; then
-        bashio::log.error "Failed to extract ${ZIP_FILE}"
-        exit 1
+    if [[ "${UPLOAD_MATCHED_ON}" == "payload" ]]; then
+        _cgateweb_extract_verified_payload "${ZIP_FILE}" "${WORK_DIR}/extract" "${EXPECTED_SHA256}" || exit 1
+    else
+        _cgateweb_verify_zip_safe "${ZIP_FILE}" || exit 1
+        if ! unzip -o "${ZIP_FILE}" -d "${WORK_DIR}/extract" 2>&1; then
+            bashio::log.error "Failed to extract ${ZIP_FILE}"
+            exit 1
+        fi
     fi
 else
     bashio::log.error "Unknown install source: ${INSTALL_SOURCE}"
@@ -1645,7 +1709,7 @@ fi
 # The Schneider download is a zip-within-a-zip: the outer archive contains a
 # release notes PDF and an inner cgate-X.X.X_NNNN.zip with the actual files.
 # If cgate.jar is not yet visible, look for and extract any nested zip files.
-CGATE_VERSION=""
+CGATE_VERSION="${CGATE_VERSION:-}"
 NESTED_JAR=$(find "${WORK_DIR}/extract" -name 'cgate.jar' -type f | head -1)
 if [[ -z "${NESTED_JAR}" ]]; then
     bashio::log.info "cgate.jar not found at top level, checking for nested zip..."
@@ -1701,24 +1765,56 @@ fi
 
 if [[ "${DOWNGRADE_REFUSED}" != "1" ]]; then
 
-# On reinstall/upgrade, preserve the user's project DBs and C-Gate config across
-# the binary swap, then clear stale program files so old jars don't linger next
-# to the new ones. Extraction has already succeeded here, so the wipe window is
-# minimal. The preserved Projects/ and config/ are restored over any defaults
-# shipped in the fresh package.
+# On reinstall/upgrade, preserve the user's project DBs and C-Gate config on
+# the same persistent filesystem as CGATE_DIR (outside WORK_DIR and its EXIT
+# trap), then clear stale program files so old jars don't linger next to the
+# new ones. Every step is checked so a disk-full or I/O failure never deletes
+# the preserved user data or claims success.
 PRESERVE_DIR=""
 if [[ "${REINSTALL}" == "1" ]]; then
-    PRESERVE_DIR=$(mktemp -d "${WORK_DIR}/preserve.XXXXXX")
-    [[ -d "${CGATE_DIR}/Projects" ]] && mv "${CGATE_DIR}/Projects" "${PRESERVE_DIR}/"
-    [[ -d "${CGATE_DIR}/config" ]] && mv "${CGATE_DIR}/config" "${PRESERVE_DIR}/"
-    rm -rf "${CGATE_DIR:?}/"*
+    CGATE_PARENT=$(dirname "${CGATE_DIR}")
+    PRESERVE_DIR=$(mktemp -d "${CGATE_PARENT}/cgate-upgrade-preserve.XXXXXX") || {
+        bashio::log.error "Failed to create persistent backup directory under ${CGATE_PARENT}; aborting upgrade"
+        exit 1
+    }
+    if [[ -d "${CGATE_DIR}/Projects" ]]; then
+        if ! mv "${CGATE_DIR}/Projects" "${PRESERVE_DIR}/"; then
+            bashio::log.error "Failed to preserve ${CGATE_DIR}/Projects into ${PRESERVE_DIR}; aborting upgrade"
+            rmdir "${PRESERVE_DIR}" 2>/dev/null || true
+            exit 1
+        fi
+    fi
+    if [[ -d "${CGATE_DIR}/config" ]]; then
+        if ! mv "${CGATE_DIR}/config" "${PRESERVE_DIR}/"; then
+            bashio::log.error "Failed to preserve ${CGATE_DIR}/config into ${PRESERVE_DIR}; aborting upgrade (preserved data kept at ${PRESERVE_DIR})"
+            exit 1
+        fi
+    fi
+    if ! rm -rf "${CGATE_DIR:?}/"*; then
+        bashio::log.error "Failed to clear ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
+        exit 1
+    fi
 fi
 
-cp -r "${EXTRACTED_DIR}"/* "${CGATE_DIR}/"
+if ! cp -r "${EXTRACTED_DIR}"/* "${CGATE_DIR}/"; then
+    bashio::log.error "Failed to install new C-Gate files into ${CGATE_DIR}${PRESERVE_DIR:+; preserved user data kept at ${PRESERVE_DIR}}"
+    exit 1
+fi
 
 if [[ -n "${PRESERVE_DIR}" ]]; then
-    [[ -d "${PRESERVE_DIR}/Projects" ]] && cp -rp "${PRESERVE_DIR}/Projects" "${CGATE_DIR}/"
-    [[ -d "${PRESERVE_DIR}/config" ]] && cp -rp "${PRESERVE_DIR}/config" "${CGATE_DIR}/"
+    if [[ -d "${PRESERVE_DIR}/Projects" ]]; then
+        if ! cp -rp "${PRESERVE_DIR}/Projects" "${CGATE_DIR}/"; then
+            bashio::log.error "Failed to restore Projects/ into ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
+            exit 1
+        fi
+    fi
+    if [[ -d "${PRESERVE_DIR}/config" ]]; then
+        if ! cp -rp "${PRESERVE_DIR}/config" "${CGATE_DIR}/"; then
+            bashio::log.error "Failed to restore config/ into ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
+            exit 1
+        fi
+    fi
+    rm -rf "${PRESERVE_DIR}"
     bashio::log.info "Preserved existing project DBs and C-Gate config across the upgrade"
 fi
 
