@@ -1426,6 +1426,93 @@ CGATEWEB_EVENT_FILE_SPLIT_COUNT=$((CGATEWEB_LOG_MAX_BYTES / CGATEWEB_EVENT_FILE_
 [[ ${CGATEWEB_EVENT_FILE_SPLIT_COUNT} -lt 2 ]] && CGATEWEB_EVENT_FILE_SPLIT_COUNT=2
 [[ ${CGATEWEB_EVENT_FILE_SPLIT_COUNT} -gt 50 ]] && CGATEWEB_EVENT_FILE_SPLIT_COUNT=50
 
+# --- Interrupted-upgrade recovery ---------------------------------------------
+# An upgrade moves Projects/ and config/ into <parent>/cgate-upgrade-preserve.*
+# while the program files are swapped. If it stops part-way (power loss, full
+# disk) that directory holds the only good copy, so the next boot puts it back.
+# Empty marker files inside it record how far the upgrade got:
+#   .upgrade-started   user data is being moved out; program files untouched
+#   .files-replacing   program files are being cleared and copied
+#   .files-installed   new program files are complete; user data going back
+# A failed cont-init script halts the container (S6_BEHAVIOUR_IF_STAGE2_FAILS=2
+# in the base image), so C-Gate has not run since a marked directory was left
+# behind and its copy is always the newer one.
+
+_cgateweb_has_project_db() {
+    [[ -d "$1" && -n "$(find "$1" -type f -iname '*.db' 2>/dev/null | head -1)" ]]
+}
+
+# Put preserved user data back over whatever is in cgate_dir. A missing target
+# is a rename, which needs no free space; otherwise the user's files are copied
+# over the package defaults. The preserved copy is kept until the caller
+# retires it, so this can be repeated.
+_cgateweb_restore_preserved() {
+    local preserve_dir="$1" cgate_dir="$2"
+    local item
+    for item in Projects config; do
+        [[ -d "${preserve_dir}/${item}" ]] || continue
+        if [[ -e "${cgate_dir}/${item}" ]]; then
+            cp -rp "${preserve_dir}/${item}" "${cgate_dir}/" && continue
+        else
+            mv "${preserve_dir}/${item}" "${cgate_dir}/" && continue
+        fi
+        bashio::log.error "Failed to restore ${item}/ into ${cgate_dir}; preserved user data kept at ${preserve_dir}"
+        bashio::log.error "Free some disk space and restart the add-on; the restore is retried on every start"
+        return 1
+    done
+}
+
+# Rename before deleting: a half-deleted directory must never be mistaken for
+# user data waiting to be restored.
+_cgateweb_retire_preserve_dir() {
+    local preserve_dir="$1"
+    local retired="${preserve_dir/cgate-upgrade-preserve./cgate-upgrade-complete.}"
+    if ! mv "${preserve_dir}" "${retired}"; then
+        bashio::log.error "Failed to retire ${preserve_dir}; stopping so it cannot overwrite newer projects later"
+        return 1
+    fi
+    rm -rf "${retired}" || true
+}
+
+# Returns 1 when a restore failed. Sets RECOVERED_UPGRADE=1 after restoring.
+_cgateweb_recover_interrupted_upgrade() {
+    local cgate_dir="$1"
+    local parent preserve_dir item
+    parent=$(dirname "${cgate_dir}")
+    rm -rf "${parent}"/cgate-upgrade-complete.* || true
+
+    for preserve_dir in "${parent}"/cgate-upgrade-preserve.*; do
+        [[ -d "${preserve_dir}" ]] || continue
+        rmdir "${preserve_dir}" 2>/dev/null && continue
+
+        if [[ ! -e "${preserve_dir}/.upgrade-started" ]]; then
+            # Left by 1.41.1, which wrote no markers. C-Gate may have run since,
+            # so only fill a gap; never replace projects that are there now.
+            if _cgateweb_has_project_db "${cgate_dir}/Projects" \
+                || ! _cgateweb_has_project_db "${preserve_dir}/Projects"; then
+                bashio::log.warning "An earlier C-Gate upgrade left a backup at ${preserve_dir}. It was not restored, because that could overwrite your current projects. If projects are missing, copy them from there; otherwise it can be deleted."
+                continue
+            fi
+        elif [[ -e "${preserve_dir}/.files-replacing" && ! -e "${preserve_dir}/.files-installed" ]]; then
+            # The program files are part old, part new. Anything beside the
+            # preserved data is a package default, and removing the jar makes
+            # the install below start again.
+            for item in Projects config; do
+                [[ -d "${preserve_dir}/${item}" ]] || continue
+                rm -rf "${cgate_dir:?}/${item}" || return 1
+            done
+            rm -f "${cgate_dir}/cgate.jar" || return 1
+        fi
+
+        bashio::log.warning "The last C-Gate upgrade did not finish; restoring your projects and C-Gate config from ${preserve_dir}"
+        mkdir -p "${cgate_dir}" || return 1
+        _cgateweb_restore_preserved "${preserve_dir}" "${cgate_dir}" || return 1
+        _cgateweb_retire_preserve_dir "${preserve_dir}" || return 1
+        RECOVERED_UPGRADE=1
+        bashio::log.info "Restored your projects and C-Gate config after the interrupted upgrade"
+    done
+}
+
 # Overridable so tests can point the whole install flow at a temp dir instead
 # of the real /data/cgate, the same test-seam pattern used by
 # CGATEWEB_SERIAL_DEVICE_FILE above. Unset in production, so this always
@@ -1440,6 +1527,9 @@ cleanup() {
     rm -rf "${WORK_DIR}"
 }
 trap cleanup EXIT
+
+RECOVERED_UPGRADE=0
+_cgateweb_recover_interrupted_upgrade "${CGATE_DIR}" || exit 1
 
 # Decide whether to (re)install the C-Gate binary. Once installed on the
 # persistent /data volume it is normally kept as-is and only the config block at
@@ -1765,32 +1855,32 @@ fi
 
 if [[ "${DOWNGRADE_REFUSED}" != "1" ]]; then
 
-# On reinstall/upgrade, preserve the user's project DBs and C-Gate config on
-# the same persistent filesystem as CGATE_DIR (outside WORK_DIR and its EXIT
-# trap), then clear stale program files so old jars don't linger next to the
-# new ones. Every step is checked so a disk-full or I/O failure never deletes
-# the preserved user data or claims success.
+# Preserve the user's project DBs and C-Gate config on the same persistent
+# filesystem as CGATE_DIR (outside WORK_DIR and its EXIT trap), then clear stale
+# program files so old jars don't linger next to the new ones. This also covers
+# an install with no cgate.jar but user data present, which is what an
+# interrupted upgrade leaves: package defaults must not overwrite it. Any
+# failure stops here and _cgateweb_recover_interrupted_upgrade picks it up on
+# the next boot.
 PRESERVE_DIR=""
-if [[ "${REINSTALL}" == "1" ]]; then
+if [[ "${REINSTALL}" == "1" || -d "${CGATE_DIR}/Projects" || -d "${CGATE_DIR}/config" ]]; then
     CGATE_PARENT=$(dirname "${CGATE_DIR}")
     PRESERVE_DIR=$(mktemp -d "${CGATE_PARENT}/cgate-upgrade-preserve.XXXXXX") || {
         bashio::log.error "Failed to create persistent backup directory under ${CGATE_PARENT}; aborting upgrade"
         exit 1
     }
-    if [[ -d "${CGATE_DIR}/Projects" ]]; then
-        if ! mv "${CGATE_DIR}/Projects" "${PRESERVE_DIR}/"; then
-            bashio::log.error "Failed to preserve ${CGATE_DIR}/Projects into ${PRESERVE_DIR}; aborting upgrade"
-            rmdir "${PRESERVE_DIR}" 2>/dev/null || true
+    if ! touch "${PRESERVE_DIR}/.upgrade-started"; then
+        bashio::log.error "Failed to write to ${PRESERVE_DIR}; aborting upgrade"
+        exit 1
+    fi
+    for item in Projects config; do
+        [[ -d "${CGATE_DIR}/${item}" ]] || continue
+        if ! mv "${CGATE_DIR}/${item}" "${PRESERVE_DIR}/"; then
+            bashio::log.error "Failed to preserve ${CGATE_DIR}/${item} into ${PRESERVE_DIR}; aborting upgrade"
             exit 1
         fi
-    fi
-    if [[ -d "${CGATE_DIR}/config" ]]; then
-        if ! mv "${CGATE_DIR}/config" "${PRESERVE_DIR}/"; then
-            bashio::log.error "Failed to preserve ${CGATE_DIR}/config into ${PRESERVE_DIR}; aborting upgrade (preserved data kept at ${PRESERVE_DIR})"
-            exit 1
-        fi
-    fi
-    if ! rm -rf "${CGATE_DIR:?}/"*; then
+    done
+    if ! touch "${PRESERVE_DIR}/.files-replacing" || ! rm -rf "${CGATE_DIR:?}/"*; then
         bashio::log.error "Failed to clear ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
         exit 1
     fi
@@ -1802,19 +1892,12 @@ if ! cp -r "${EXTRACTED_DIR}"/* "${CGATE_DIR}/"; then
 fi
 
 if [[ -n "${PRESERVE_DIR}" ]]; then
-    if [[ -d "${PRESERVE_DIR}/Projects" ]]; then
-        if ! cp -rp "${PRESERVE_DIR}/Projects" "${CGATE_DIR}/"; then
-            bashio::log.error "Failed to restore Projects/ into ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
-            exit 1
-        fi
+    if ! touch "${PRESERVE_DIR}/.files-installed"; then
+        bashio::log.error "Failed to write to ${PRESERVE_DIR}; preserved user data kept there"
+        exit 1
     fi
-    if [[ -d "${PRESERVE_DIR}/config" ]]; then
-        if ! cp -rp "${PRESERVE_DIR}/config" "${CGATE_DIR}/"; then
-            bashio::log.error "Failed to restore config/ into ${CGATE_DIR}; preserved user data kept at ${PRESERVE_DIR}"
-            exit 1
-        fi
-    fi
-    rm -rf "${PRESERVE_DIR}"
+    _cgateweb_restore_preserved "${PRESERVE_DIR}" "${CGATE_DIR}" || exit 1
+    _cgateweb_retire_preserve_dir "${PRESERVE_DIR}" || exit 1
     bashio::log.info "Preserved existing project DBs and C-Gate config across the upgrade"
 fi
 
@@ -1829,7 +1912,7 @@ fi  # end NEED_INSTALL
 # whose marker says "unknown" are repaired without forcing a reinstall.
 _cgateweb_record_installed_version "${CGATE_DIR}" "${CGATE_VERSION:-}"
 recorded_cgate_version=$(tr -d '\r' < "${CGATE_DIR}/.version" 2>/dev/null || true)
-if [[ "${REINSTALL}" == "1" ]]; then
+if [[ "${REINSTALL}" == "1" || "${RECOVERED_UPGRADE}" == "1" ]]; then
     _cgateweb_mark_project_resync "${CGATE_DIR}" "${PREVIOUS_CGATE_VERSION}" "${recorded_cgate_version//$'\n'/}"
 fi
 if [[ "$(_cgateweb_cgate_below_recommended "${recorded_cgate_version}")" == "1" ]]; then

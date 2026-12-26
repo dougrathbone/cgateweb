@@ -1655,12 +1655,12 @@ describeBash('cgate-install.sh downgrade guard (main flow, #202)', () => {
             ${BASHIO_STUB_WITH_LOGS}
             sleep() { :; }
             ${SHA256SUM_SHIM}
-            cp() {
-                if [[ "$1" == "-rp" ]]; then
-                    echo "cp: No space left on device" >&2
+            mv() {
+                if [[ "$1" == */cgate-upgrade-preserve.*/Projects ]]; then
+                    echo "mv: I/O error" >&2
                     return 1
                 fi
-                command cp "$@"
+                command mv "$@"
             }
             source "$CGW_INSTALL_SCRIPT"
         `;
@@ -1679,6 +1679,102 @@ describeBash('cgate-install.sh downgrade guard (main flow, #202)', () => {
         const preserves = fs.readdirSync(env.dir).filter((f) => f.startsWith('cgate-upgrade-preserve.'));
         expect(preserves).toHaveLength(1);
         expect(read(path.join(env.dir, preserves[0], 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+
+        const next = run(env, { cgate_install_source: 'upload' });
+        expect(next.status).toBe(0);
+        expect(read(path.join(env.cgateDir, 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+        expect(fs.readdirSync(env.dir).filter((f) => f.startsWith('cgate-upgrade-'))).toEqual([]);
+    });
+
+    describe('recovering an interrupted upgrade on the next boot', () => {
+        const leftovers = (env) => fs.readdirSync(env.dir).filter((f) => f.startsWith('cgate-upgrade-'));
+        const db = (env) => path.join(env.cgateDir, 'Projects', 'HOME', 'HOME.db');
+
+        // Leaves env as an upgrade that stopped with these markers would.
+        function interrupt(env, markers) {
+            fs.writeFileSync(path.join(env.cgateDir, 'config', 'C-GateConfig.txt'), 'user-setting=yes\n');
+            const preserve = path.join(env.dir, 'cgate-upgrade-preserve.abc123');
+            fs.mkdirSync(preserve);
+            fs.renameSync(path.join(env.cgateDir, 'Projects'), path.join(preserve, 'Projects'));
+            fs.renameSync(path.join(env.cgateDir, 'config'), path.join(preserve, 'config'));
+            for (const m of markers) fs.writeFileSync(path.join(preserve, m), '');
+            return preserve;
+        }
+
+        const expectRecovered = (env, r) => {
+            expect(r.output).toMatch(/last C-Gate upgrade did not finish/);
+            expect(r.status).toBe(0);
+            expect(read(db(env))).toBe('live-project');
+            expect(read(path.join(env.cgateDir, 'config', 'C-GateConfig.txt'))).toMatch(/user-setting=yes/);
+            expect(leftovers(env)).toEqual([]);
+        };
+
+        test('stopped while moving user data: puts it back and keeps the working install', () => {
+            const env = setup('3.7.1_2287');
+            interrupt(env, ['.upgrade-started']);
+            expectRecovered(env, run(env, { cgate_install_source: 'upload' }));
+            expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.7.1_2287');
+        });
+
+        test('stopped while copying program files: reinstalls and keeps user data over package defaults', () => {
+            const env = setup('3.7.1_2287');
+            interrupt(env, ['.upgrade-started', '.files-replacing']);
+            fs.writeFileSync(path.join(env.cgateDir, 'cgate.jar'), 'half-copied');
+            fs.mkdirSync(path.dirname(db(env)), { recursive: true });
+            fs.writeFileSync(db(env), 'package-default');
+            writeUploadZip(env.shareDir, '3.8.0_2348');
+            expectRecovered(env, run(env, { cgate_install_source: 'upload' }));
+            expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.8.0_2348');
+        });
+
+        test('a failed reinstall after recovery still leaves the projects in place', () => {
+            const env = setup('3.7.1_2287');
+            interrupt(env, ['.upgrade-started', '.files-replacing']);
+            expect(run(env, { cgate_install_source: 'upload' }).status).not.toBe(0);
+            expect(read(db(env))).toBe('live-project');
+
+            writeUploadZip(env.shareDir, '3.8.0_2348');
+            expect(run(env, { cgate_install_source: 'upload' }).status).toBe(0);
+            expect(read(db(env))).toBe('live-project');
+            expect(read(path.join(env.cgateDir, 'config', 'C-GateConfig.txt'))).toMatch(/user-setting=yes/);
+        });
+
+        test('stopped while restoring: replaces a truncated project copy without reinstalling', () => {
+            const env = setup('3.8.0_2348');
+            interrupt(env, ['.upgrade-started', '.files-replacing', '.files-installed']);
+            fs.mkdirSync(path.dirname(db(env)), { recursive: true });
+            fs.writeFileSync(db(env), 'live-');
+            expectRecovered(env, run(env, { cgate_install_source: 'upload' }));
+            expect(read(path.join(env.cgateDir, 'cgate.jar'))).toBe('jar-3.8.0_2348');
+        });
+
+        test('a 1.41.1 backup is restored when there are no projects', () => {
+            const env = setup('3.8.0_2348');
+            interrupt(env, []);
+            expectRecovered(env, run(env, { cgate_install_source: 'upload' }));
+        });
+
+        test('a 1.41.1 backup never overwrites current projects', () => {
+            const env = setup('3.8.0_2348');
+            const preserve = interrupt(env, []);
+            fs.mkdirSync(path.dirname(db(env)), { recursive: true });
+            fs.writeFileSync(db(env), 'newer-project');
+            const r = run(env, { cgate_install_source: 'upload' });
+            expect(r.status).toBe(0);
+            expect(r.output).toMatch(/It was not restored/);
+            expect(read(db(env))).toBe('newer-project');
+            expect(read(path.join(preserve, 'Projects', 'HOME', 'HOME.db'))).toBe('live-project');
+        });
+
+        test('a finished backup that was only half deleted is discarded, not restored', () => {
+            const env = setup('3.8.0_2348');
+            const done = path.join(env.dir, 'cgate-upgrade-complete.abc123', 'Projects', 'HOME');
+            fs.mkdirSync(done, { recursive: true });
+            fs.writeFileSync(path.join(done, 'HOME.db'), 'old');
+            expect(run(env, { cgate_install_source: 'upload' }).status).toBe(0);
+            expect(read(db(env))).toBe('live-project');
+            expect(leftovers(env)).toEqual([]);
+        });
     });
 
     test('payload-pin verification installs only the verified inner zip and ignores rogue outer files', () => {

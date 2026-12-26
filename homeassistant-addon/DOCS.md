@@ -89,6 +89,11 @@ there, because a newer C-Gate can start with no networks from the copy the old
 one wrote. C-Gate's previous copy is kept as
 `Projects/<NAME>/<NAME>.db.before-cgate-upgrade`.
 
+If a C-Gate upgrade is interrupted (a power cut or a full disk), the add-on
+restores your projects and C-Gate config on the next start and continues. If the
+log says a backup was not restored, your current projects were left alone and the
+message gives the backup's location.
+
 A reinstall does not move C-Gate backwards by accident. If the package it would
 install is older than the C-Gate already installed (for example the built-in
 3.3.2 download over a 3.7.1 you uploaded), the add-on logs a warning, keeps the
