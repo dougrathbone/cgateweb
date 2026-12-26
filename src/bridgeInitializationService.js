@@ -98,6 +98,15 @@ class BridgeInitializationService {
      *          An InitResult, or null when the call was debounced (no work ran).
      */
     async handleAllConnected() {
+        // Always signal readiness up-front, even when re-initialization is
+        // debounced. A brief disconnect/reconnect within initDebounceMs has
+        // already downgraded readiness to 'degraded' and published 'Offline';
+        // skipping readiness here would leave every HA entity Unavailable while
+        // all transports are connected. Moving the signal up also lets the
+        // readiness MQTT publish land before any (potentially 5s)
+        // auto-discovery wait.
+        this._updateReadiness('all-connected');
+
         const now = Date.now();
         const initDebounceMs = Math.max(0, resolveSetting(this.settings, 'initDebounceMs'));
         if (now - this._lastInitTime < initDebounceMs) {
@@ -106,16 +115,6 @@ class BridgeInitializationService {
         }
         this._lastInitTime = now;
         this._log('ALL CONNECTED - Initializing services...');
-
-        // Signal readiness up-front. All connection-health checks have already
-        // passed by the time this handler fires, and the post-connect work
-        // below (auto-discover, initial getall, HA Discovery TreeXML sweep) is
-        // initialization that doesn't gate the bridge's ability to serve. The
-        // production caller does not await this function, so moving the signal
-        // up lets the readiness MQTT publish land on the wire before the
-        // (potentially 5s) auto-discovery wait. Tests that await the function
-        // still observe all work completing as before.
-        this._updateReadiness('all-connected');
 
         // Auto-discover networks from C-Gate when enabled AND discovery results
         // would actually be consumed (configured getall/HA network lists empty).

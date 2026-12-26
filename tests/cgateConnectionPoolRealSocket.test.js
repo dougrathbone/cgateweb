@@ -12,6 +12,7 @@ const { EventEmitter } = require('events');
 const CgateConnectionPool = require('../src/cgateConnectionPool');
 const CgateConnection = require('../src/cgateConnection');
 const ConnectionManager = require('../src/connectionManager');
+const ThrottledQueue = require('../src/throttledQueue');
 const { NEWLINE } = require('../src/constants');
 
 const COMMAND = 'GET //TESTPROJECT/254/56/1 level';
@@ -149,6 +150,50 @@ describe('command pool against a real socket', () => {
 
         await expect(pool.execute(COMMAND_LINE)).resolves.toBe(true);
         await waitFor(() => cgate.lines.includes(COMMAND), 'the restarted C-Gate to receive the command');
+    }, 15000);
+
+    it('holds queued commands in ThrottledQueue while C-Gate is down and flushes them in priority order after reconnect', async () => {
+        const port = await cgate.listen(0);
+        pool = new CgateConnectionPool('command', '127.0.0.1', port, POOL_SETTINGS);
+        await pool.start();
+
+        const queue = new ThrottledQueue(
+            async (cmd) => { await pool.execute(cmd); },
+            10,
+            'RealPoolTestQueue',
+            { canProcessFn: () => pool.getStats().healthyConnections > 0 }
+        );
+
+        try {
+            const allUnhealthy = jest.fn();
+            pool.on('allConnectionsUnhealthy', allUnhealthy);
+
+            await cgate.close();
+            await waitFor(() => allUnhealthy.mock.calls.length === 1, 'the pool to drop all connections');
+            expect(pool.getStats().healthyConnections).toBe(0);
+
+            queue.add('GET //HOME/254/56/1 level\n', { priority: 'bulk' });
+            queue.add('ON //HOME/254/56/2\n', { priority: 'interactive' });
+            queue.add('OFF //HOME/254/56/3\n', { priority: 'interactive' });
+
+            // Allow a few ticks to confirm commands remain queued while offline
+            await new Promise((resolve) => setTimeout(resolve, 60));
+            expect(queue.length).toBe(3);
+
+            const queuedCommands = () => cgate.lines.filter((line) => !line.startsWith('EVENT '));
+            await cgate.listen(port);
+            await waitFor(() => pool.getStats().healthyConnections === 2, 'both pool connections to reconnect');
+            await waitFor(() => queuedCommands().length === 3, 'all queued commands to reach restarted C-Gate');
+
+            expect(queue.length).toBe(0);
+            expect(queuedCommands()).toEqual([
+                'ON //HOME/254/56/2',
+                'OFF //HOME/254/56/3',
+                'GET //HOME/254/56/1 level'
+            ]);
+        } finally {
+            queue.clear();
+        }
     }, 15000);
 });
 
