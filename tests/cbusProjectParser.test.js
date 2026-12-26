@@ -493,4 +493,94 @@ describe('CbusProjectParser — SQLite project DB (C-Bus Toolkit 1.17.x)', () =>
         expect(result.stats.groupCount).toBe(3);
         expect(result.stats.labelCount).toBe(3);
     });
+
+    it('rejects a crafted SQLite database where a required table is a recursive CTE VIEW', async () => {
+        const SQL = await initSqlJs({ locateFile: (f) => require.resolve(`sql.js/dist/${f}`) });
+        const db = new SQL.Database();
+        db.run(`
+            CREATE TABLE tagged_entity (id INTEGER PRIMARY KEY, tag_name TEXT, address TEXT);
+            CREATE TABLE network (id INTEGER PRIMARY KEY, tagged_entity_id INTEGER);
+            CREATE TABLE application (id INTEGER PRIMARY KEY, tagged_entity_id INTEGER, network_id INTEGER);
+            CREATE VIEW _group AS
+                WITH RECURSIVE loop(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM loop)
+                SELECT x AS id, 1 AS tagged_entity_id, 1 AS application_id FROM loop;
+        `);
+        const maliciousDb = Buffer.from(db.export());
+        db.close();
+
+        const parser = new CbusProjectParser();
+        await expect(parser.parse(maliciousDb, 'evil.db')).rejects.toThrow(
+            /"_group" must be a table, got "view"/
+        );
+    });
+
+    it('rejects a SQLite database missing required Toolkit tables', async () => {
+        const SQL = await initSqlJs({ locateFile: (f) => require.resolve(`sql.js/dist/${f}`) });
+        const db = new SQL.Database();
+        db.run('CREATE TABLE tagged_entity (id INTEGER PRIMARY KEY, tag_name TEXT, address TEXT);');
+        const incompleteDb = Buffer.from(db.export());
+        db.close();
+
+        const parser = new CbusProjectParser();
+        await expect(parser.parse(incompleteDb, 'empty.db')).rejects.toThrow(
+            /missing required table/
+        );
+    });
+
+    it('enforces maxSqliteRows when a SQLite database returns too many rows', async () => {
+        const parser = new CbusProjectParser({ maxSqliteRows: 2 });
+        await expect(parser.parse(dbBuffer, 'THEGAFF.db')).rejects.toThrow(
+            /exceeds maximum of 2 rows/
+        );
+    });
+
+    it('terminates a wedged SQLite worker on timeout without blocking the event loop', async () => {
+        const fs = require('fs');
+        const os = require('os');
+        const path = require('path');
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgateweb-sqlite-worker-'));
+        const hangingWorker = path.join(tmpDir, 'hang-worker.js');
+        fs.writeFileSync(hangingWorker, 'while (true) {}\n');
+
+        let ticks = 0;
+        const ticker = setInterval(() => {
+            ticks += 1;
+        }, 10);
+        try {
+            const parser = new CbusProjectParser({
+                sqliteTimeoutMs: 60,
+                _sqliteWorkerPath: hangingWorker
+            });
+            await expect(parser.parse(dbBuffer, 'hang.db')).rejects.toThrow(/timed out after 60ms/i);
+            expect(ticks).toBeGreaterThan(0);
+        } finally {
+            clearInterval(ticker);
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+
+    it('extractSqliteLabels directly extracts rows, filters networks, and enforces schema/row limits', async () => {
+        const { extractSqliteLabels } = require('../src/cbusProjectSqliteWorker');
+        const res = await extractSqliteLabels(dbBuffer, { networkFilter: '254' });
+        expect(res.stats.labelCount).toBe(3);
+
+        const filteredOut = await extractSqliteLabels(dbBuffer, { networkFilter: '999' });
+        expect(filteredOut.labels).toEqual({});
+
+        await expect(extractSqliteLabels(dbBuffer, { maxRows: 2 })).rejects.toThrow(
+            /exceeds maximum of 2 rows/
+        );
+
+        const SQL = await initSqlJs({ locateFile: (f) => require.resolve(`sql.js/dist/${f}`) });
+        const db = new SQL.Database();
+        db.run(`
+            CREATE TABLE tagged_entity (id INTEGER PRIMARY KEY, tag_name TEXT, address TEXT);
+            CREATE TABLE network (id INTEGER PRIMARY KEY, tagged_entity_id INTEGER);
+            CREATE TABLE application (id INTEGER PRIMARY KEY, tagged_entity_id INTEGER, network_id INTEGER);
+            CREATE VIEW _group AS SELECT 1 AS id, 1 AS tagged_entity_id, 1 AS application_id;
+        `);
+        const viewDb = Buffer.from(db.export());
+        db.close();
+        await expect(extractSqliteLabels(viewDb)).rejects.toThrow(/"_group" must be a table, got "view"/);
+    });
 });

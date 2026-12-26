@@ -1,13 +1,18 @@
 // @ts-check
 const path = require('path');
+const { Worker } = require('worker_threads');
 const AdmZip = require('adm-zip');
 const { parseString } = require('xml2js');
 const { createLogger } = require('./logger');
+const { DEFAULT_MAX_SQLITE_ROWS } = require('./cbusProjectSqliteWorker');
 const {
     DEFAULT_MAX_XML_BYTES,
     DEFAULT_MAX_XML_ELEMENT_TOKENS,
     assertSafeXmlDocument
 } = require('./xmlSafety');
+
+const DEFAULT_SQLITE_TIMEOUT_MS = 10000;
+const SQLITE_WORKER_PATH = path.join(__dirname, 'cbusProjectSqliteWorker.js');
 
 // Maximum total decompressed bytes we will pull out of a .cbz archive.
 // .cbz files are XML payloads zipped together; typical real files are well
@@ -99,6 +104,13 @@ class CbusProjectParser {
         this.maxXmlElementTokens = Number.isFinite(options.maxXmlElementTokens) && options.maxXmlElementTokens > 0
             ? options.maxXmlElementTokens
             : DEFAULT_MAX_XML_ELEMENT_TOKENS;
+        this.sqliteTimeoutMs = Number.isFinite(options.sqliteTimeoutMs) && options.sqliteTimeoutMs > 0
+            ? options.sqliteTimeoutMs
+            : DEFAULT_SQLITE_TIMEOUT_MS;
+        this.maxSqliteRows = Number.isFinite(options.maxSqliteRows) && options.maxSqliteRows > 0
+            ? options.maxSqliteRows
+            : DEFAULT_MAX_SQLITE_ROWS;
+        this._sqliteWorkerPath = options._sqliteWorkerPath || SQLITE_WORKER_PATH;
     }
 
     /**
@@ -275,73 +287,57 @@ class CbusProjectParser {
             buffer.slice(0, 15).toString('latin1') === 'SQLite format 3' && buffer[15] === 0;
     }
 
-    // Lazy-load sql.js (a ~1.5MB WASM) only when a SQLite project DB is actually
-    // imported, so it never affects normal startup. Cached after first use.
-    _getSqlJs() {
-        if (!this._sqlJsPromise) {
-            const initSqlJs = require('sql.js');
-            this._sqlJsPromise = initSqlJs({ locateFile: (f) => require.resolve(`sql.js/dist/${f}`) });
-        }
-        return this._sqlJsPromise;
-    }
-
     /**
-     * Extract group labels from a C-Bus Toolkit SQLite project database.
-     * Reconstructs the full network/app/group address by joining
-     * _group -> application -> network, each via tagged_entity (which carries
-     * the relative address and tag_name).
+     * Extract group labels from a C-Bus Toolkit SQLite project database inside
+     * an isolated worker thread with a hard timeout so a crafted or corrupt DB
+     * cannot block the main event loop.
      * @private
      */
-    async _extractSqliteLabels(buffer, options = {}) {
-        const SQL = await this._getSqlJs();
+    _extractSqliteLabels(buffer, options = {}) {
         const networkFilter = (options.network !== null && options.network !== undefined) ? String(options.network) : null;
-        let db;
-        try {
-            db = new SQL.Database(new Uint8Array(buffer));
-            const res = db.exec(`
-                SELECT n_te.address AS net, a_te.address AS app, g_te.address AS grp, g_te.tag_name AS label
-                FROM _group g
-                JOIN application a ON g.application_id = a.id
-                JOIN network n ON a.network_id = n.id
-                JOIN tagged_entity g_te ON g.tagged_entity_id = g_te.id
-                JOIN tagged_entity a_te ON a.tagged_entity_id = a_te.id
-                JOIN tagged_entity n_te ON n.tagged_entity_id = n_te.id
-                WHERE g_te.tag_name IS NOT NULL AND g_te.address IS NOT NULL
-                    AND g_te.address <> '${CbusProjectParser.CBUS_GROUP_TERMINATOR}'
-            `);
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
+            const worker = new Worker(this._sqliteWorkerPath, {
+                workerData: {
+                    bytes,
+                    networkFilter,
+                    groupTerminator: CbusProjectParser.CBUS_GROUP_TERMINATOR,
+                    maxRows: this.maxSqliteRows
+                },
+                transferList: [bytes.buffer]
+            });
 
-            const labels = {};
-            const networks = new Map();
-            let groupCount = 0;
-            let labelCount = 0;
-
-            if (res.length > 0) {
-                const cols = res[0].columns;
-                const ci = (name) => cols.indexOf(name);
-                for (const row of res[0].values) {
-                    const net = String(row[ci('net')]);
-                    const app = String(row[ci('app')]);
-                    const grp = String(row[ci('grp')]);
-                    const label = row[ci('label')];
-                    if (networkFilter && net !== networkFilter) continue;
-                    groupCount++;
-                    if (label !== null && label !== undefined && String(label).trim() !== '') {
-                        labels[`${net}/${app}/${grp}`] = String(label);
-                        labelCount++;
-                    }
-                    if (!networks.has(net)) networks.set(net, { address: net, name: null });
-                }
-            }
-
-            return {
-                labels,
-                networks: [...networks.values()],
-                stats: { groupCount, labelCount, networkCount: networks.size },
-                source: ''
+            const finish = (err, value) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                worker.terminate().catch(() => {});
+                if (err) reject(err);
+                else resolve(value);
             };
-        } finally {
-            if (db) db.close();
-        }
+
+            const timer = setTimeout(() => {
+                finish(new Error(`SQLite project database parsing timed out after ${this.sqliteTimeoutMs}ms`));
+            }, this.sqliteTimeoutMs);
+            if (typeof timer.unref === 'function') timer.unref();
+
+            worker.once('message', (msg) => {
+                if (msg && msg.ok) {
+                    finish(null, msg.result);
+                } else {
+                    finish(new Error((msg && msg.message) || 'SQLite project database parse error'));
+                }
+            });
+            worker.once('error', (err) => {
+                finish(err instanceof Error ? err : new Error(String(err)));
+            });
+            worker.once('exit', (code) => {
+                if (!settled) {
+                    finish(new Error(`SQLite parser worker exited unexpectedly (code ${code})`));
+                }
+            });
+        });
     }
 
     _parseXML(xmlString) {
