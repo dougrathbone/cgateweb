@@ -173,6 +173,12 @@ describe('redactMqttPayload', () => {
         expect(redactMqttPayload('{"pin":"9999"}')).toBe('{"pin":"***"}');
     });
 
+    it('redacts numeric code and pin values (not just quoted strings)', () => {
+        expect(redactMqttPayload('{"action":"DISARM","code":1234}'))
+            .toBe('{"action":"DISARM","code":"***"}');
+        expect(redactMqttPayload('{"pin": 9999}')).toBe('{"pin": "***"}');
+    });
+
     it('copes with whitespace and key order from a Jinja template', () => {
         const out = redactMqttPayload('{ "code" : "4321", "action": "DISARM" }');
         expect(out).not.toContain('4321');

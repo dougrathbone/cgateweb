@@ -1503,5 +1503,22 @@ describe('BridgeInitializationService', () => {
             expect(result.discoveredNetworks).toEqual([254, 1]);
             expect(bridge.discoveredNetworks).toEqual([254, 1]);
         });
+
+        it('redacts embedded credentials in the MQTT URL when logging the startup summary', async () => {
+            const { bridge } = makeBridge({
+                mqtt: 'mqtt://alice:s3cr3t@broker.local:1883',
+                cbusip: '127.0.0.1',
+                cbuscommandport: 20023,
+                cbuseventport: 20025
+            });
+            const svc = makeService(bridge);
+
+            await svc.handleAllConnected();
+
+            const logged = bridge.logger.info.mock.calls.map((c) => c[0]).join('\n');
+            expect(logged).toContain('MQTT: mqtt://***:***@broker.local:1883');
+            expect(logged).not.toContain('s3cr3t');
+            expect(logged).not.toContain('alice');
+        });
     });
 });

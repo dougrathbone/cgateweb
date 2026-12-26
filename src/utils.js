@@ -181,7 +181,7 @@ function redactCgateLine(line) {
 // One-or-more, not zero-or-more: an arm carries `"code":""` because the template
 // always emits the field, and rewriting that to `***` would suggest a PIN was
 // sent when none was. An empty code is not a secret, so it is left alone.
-const MQTT_SECRET_FIELD = /("(?:code|pin)"\s*:\s*)"(?:[^"\\]|\\.)+"/gi;
+const MQTT_SECRET_FIELD = /("(?:code|pin)"\s*:\s*)(?:"(?:[^"\\]|\\.)+"|-?\d+(?:\.\d+)?)/gi;
 // Query keys that are typically bearer tokens, signatures, or access keys.
 // Catalogue identifiers such as p_Doc_Ref stay readable.
 const URL_QUERY_SECRET = /(?:token|secret|password|passwd|signature|access[_-]?key|^sig$|^key$|^auth$)/i;

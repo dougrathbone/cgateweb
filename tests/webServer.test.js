@@ -1202,6 +1202,27 @@ describe('WebServer', () => {
             });
             expect(res.status).toBe(200);
         });
+
+        it('does not log the ingress session token when basePath is set at startup', async () => {
+            const secretPath = '/api/hassio_ingress/super-secret-session-token';
+            const ingressServer = new WebServer({
+                port: 0,
+                bindHost: '127.0.0.1',
+                basePath: secretPath,
+                labelLoader,
+                getStatus: () => ({})
+            });
+            const infoSpy = jest.spyOn(ingressServer.logger, 'info');
+            try {
+                await ingressServer.start();
+                const logged = infoSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+                expect(logged).toContain('(ingress path configured)');
+                expect(logged).not.toContain('super-secret-session-token');
+                expect(logged).not.toContain(secretPath);
+            } finally {
+                await ingressServer.close();
+            }
+        });
     });
 
     describe('Mutation rate limiting', () => {

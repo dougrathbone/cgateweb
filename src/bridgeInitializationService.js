@@ -12,6 +12,7 @@ const {
     HA_DISCOVERY_PREFIX_DEFAULT
 } = require('./constants');
 const { buildClockRequestRefresh } = require('./clockCommand');
+const { redactUrl } = require('./utils');
 
 const INTERFACE_RUNNING = 'running';
 
@@ -204,7 +205,7 @@ class BridgeInitializationService {
 
         // Connections
         lines.push(`  C-Gate: ${s.cbusip}:${s.cbuscommandport} (pool: ${s.connectionPoolSize}), event port: ${s.cbuseventport}`);
-        lines.push(`  MQTT: ${s.mqtt}${s.mqttusername ? ' (authenticated)' : ''}`);
+        lines.push(`  MQTT: ${redactUrl(s.mqtt)}${s.mqttusername ? ' (authenticated)' : ''}`);
 
         // Networks
         const nets = this._getDiscoveredNetworks();

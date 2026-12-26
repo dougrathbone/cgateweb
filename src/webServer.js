@@ -262,8 +262,9 @@ class WebServer {
             });
 
             this._server.listen(this.port, this.bindHost, () => {
+                // basePath embeds the HA ingress session token; never log it.
                 this.logger.info(
-                    `Web server listening on ${this.bindHost}:${this.port}${this.basePath ? ` (base path: ${this.basePath})` : ''}`
+                    `Web server listening on ${this.bindHost}:${this.port}${this.basePath ? ' (ingress path configured)' : ''}`
                 );
                 resolve(undefined);
             });
