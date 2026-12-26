@@ -11,6 +11,12 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.3](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.3) - 2026-12-26
+
+### Fixed
+
+- **An interrupted C-Gate upgrade is no longer finished with an older C-Gate.** The add-on stops and logs which version to put in /share/cgate, leaving your projects untouched.
+
 ## [1.41.2](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.2) - 2026-12-26
 
 ### Fixed
