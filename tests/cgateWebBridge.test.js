@@ -727,6 +727,77 @@ describe('CgateWebBridge', () => {
             expect(handleSpy).toHaveBeenCalledWith(data, conn);
             handleSpy.mockRestore();
         });
+
+        it('downgrades readiness on eventConnection close/error and mqttManager close, and recovers on quick reconnect within initDebounceMs', async () => {
+            await new Promise(resolve => setImmediate(resolve));
+            bridge.mqttManager.connected = true;
+            bridge.eventConnection.connected = true;
+            mockConnectionPool.getStats.mockReturnValue({
+                poolSize: 3,
+                totalConnections: 3,
+                healthyConnections: 3,
+                pendingReconnects: 0,
+                retryCounts: [0, 0, 0],
+                isStarted: true,
+                isShuttingDown: false
+            });
+
+            // Initial allConnected brings bridge to ready
+            bridge.connectionManager.emit('allConnected');
+            await new Promise(resolve => setImmediate(resolve));
+            expect(bridge._getBridgeStatus().ready).toBe(true);
+            expect(bridge._getBridgeStatus().lifecycle.state).toBe('ready');
+
+            // Event port drops -> degraded
+            bridge.eventConnection.connected = false;
+            bridge.eventConnection.emit('close');
+            expect(bridge._getBridgeStatus().ready).toBe(false);
+            expect(bridge._getBridgeStatus().lifecycle.state).toBe('degraded');
+            expect(bridge._getBridgeStatus().lifecycle.reason).toBe('event-disconnected');
+
+            // Event port reconnects within initDebounceMs -> ready again even though re-init is debounced
+            bridge.eventConnection.connected = true;
+            bridge.connectionManager.emit('allConnected');
+            await new Promise(resolve => setImmediate(resolve));
+            expect(bridge._getBridgeStatus().ready).toBe(true);
+            expect(bridge._getBridgeStatus().lifecycle.state).toBe('ready');
+
+            // Event error and MQTT close also downgrade readiness
+            bridge.eventConnection.connected = false;
+            bridge.eventConnection.emit('error', new Error('ECONNRESET'));
+            expect(bridge._getBridgeStatus().lifecycle.state).toBe('degraded');
+            expect(bridge._getBridgeStatus().lifecycle.reason).toBe('event-error');
+
+            bridge.eventConnection.connected = true;
+            bridge.connectionManager.emit('allConnected');
+            await new Promise(resolve => setImmediate(resolve));
+            expect(bridge._getBridgeStatus().ready).toBe(true);
+
+            bridge.mqttManager.connected = false;
+            bridge.mqttManager.emit('close');
+            expect(bridge._getBridgeStatus().ready).toBe(false);
+            expect(bridge._getBridgeStatus().lifecycle.state).toBe('degraded');
+            expect(bridge._getBridgeStatus().lifecycle.reason).toBe('mqtt-disconnected');
+        });
+
+        it('wires eventConnection data, onNetworkCreated, and haDiscovery.isNetworkInterfaceDown', async () => {
+            await new Promise(resolve => setImmediate(resolve));
+            const eventSpy = jest.spyOn(bridge, '_handleEventData');
+            const eventBuf = Buffer.from('lighting on //HOME/254/56/1\n');
+            bridge.eventConnection.emit('data', eventBuf);
+            expect(eventSpy).toHaveBeenCalledWith(eventBuf);
+            eventSpy.mockRestore();
+
+            const createdSpy = jest.spyOn(bridge.initializationService, 'handleNetworkCreated').mockImplementation(() => {});
+            bridge.commandResponseProcessor.onNetworkCreated('254');
+            expect(createdSpy).toHaveBeenCalledWith('254');
+            createdSpy.mockRestore();
+
+            const fakeDiscovery = {};
+            bridge.initializationService._applyHaDiscovery(fakeDiscovery);
+            jest.spyOn(bridge.networkInterfaceMonitor, 'getNetwork').mockReturnValue({ online: false });
+            expect(fakeDiscovery.isNetworkInterfaceDown('254')).toBe(true);
+        });
     });
 
 

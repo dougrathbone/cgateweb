@@ -140,14 +140,15 @@ class CgateConnection extends EventEmitter {
             return false;
         }
 
-        // Nothing has been written for this call. Wait until the previous
-        // write drains, then send once.
+        // Nothing has been written for this call yet. Wait until the previous
+        // write drains, then fall through to the single write + post-write
+        // drain handling below so a second backpressured write is not reported
+        // as a failed send and retried on another pool connection.
         if (!this.isWritable) {
             const drained = await this._waitForDrain();
             if (!drained || !this.connected || !this.socket || this.socket.destroyed) {
                 return false;
             }
-            return this.send(data);
         }
 
         const accepted = this.send(data);

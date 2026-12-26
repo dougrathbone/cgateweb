@@ -92,6 +92,18 @@ describe('native HVAC write control (AIRCON commands)', () => {
         expect(queued[0].trim()).toBe('AIRCON SET_ZONE_HVAC_MODE //THEGAFF/254/172 1 0 2 0 0 0 1 3 5632 0');
     });
 
+    it('drops a debounced setpoint if the thermostat turns off before the timer fires', () => {
+        const { router, queued } = makeRouter();
+        router.routeMessage('cbus/write/254/172/202/setpoint', '25');
+        // Wall controller turns the unit off while the setpoint is still debouncing
+        router.airconControlRegistry.recordModeReading({
+            kind: 'mode', network: '254', application: '172', sourceUnit: '202',
+            zoneGroup: '1', zones: '0', mode: 'off', modeRaw: 0, type: 255, setpointRaw: 0
+        });
+        jest.advanceTimersByTime(3000);
+        expect(queued).toHaveLength(0);
+    });
+
     it('mode off → AIRCON SET_WARD_OFF', () => {
         const { router, queued } = makeRouter();
         router.routeMessage('cbus/write/254/172/202/hvacmode', 'off');

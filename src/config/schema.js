@@ -1614,6 +1614,7 @@ const INTERNAL_CONFIG_KEYS = Object.freeze({
     // "user chose these networks" from "these came from auto-discovery".
     _getall_networks_explicit: 'Marks getall_networks as explicitly configured rather than defaulted.',
     _ha_discovery_networks_explicit: 'Marks ha_discovery_networks as explicitly configured rather than defaulted.',
+    _mqtt_use_tls_explicit: 'Marks mqtt_use_tls as explicitly configured rather than defaulted.',
     // The managed/remote C-Gate trio. These have no runtime default: managed
     // mode only exists inside the add-on container, where ConfigLoader sets
     // them from the add-on options. SerialDeviceRecovery reads cgate_mode.

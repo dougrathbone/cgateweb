@@ -293,6 +293,13 @@ class _MqttCommandRouterAircon {
     _sendAirconSetpoint(network, application, unit, clamped) {
         const state = this.airconControlRegistry && this.airconControlRegistry.get(network, unit);
         if (!state) return;
+        if (state.modeRaw === 0) {
+            // Re-check at fire time: the thermostat may have been switched off
+            // on the wall while the setpoint was debouncing, and falling back
+            // to heat mode would power it back on.
+            this.logger.warn(`HVAC unit ${network}/${unit} is off; skipping debounced setpoint of ${clamped}°C`);
+            return;
+        }
         const level = Math.round(clamped * 256); // °C × 256, temperature value (rawlevel=0)
         const modeRaw = (state.modeRaw !== null && state.modeRaw !== undefined && state.modeRaw !== 0)
             ? state.modeRaw : HVAC_CODE_BY_MODE.heat;

@@ -254,6 +254,24 @@ describe('CgateConnection', () => {
             expect(mockSocket.write).toHaveBeenCalledTimes(1);
         });
 
+        it('does not report failure when writing after initial congestion triggers backpressure again', async () => {
+            connection.isWritable = false;
+            mockSocket.write.mockReturnValueOnce(false);
+
+            const sendPromise = connection.sendWithBackpressure('test command');
+            expect(mockSocket.write).not.toHaveBeenCalled();
+            // First drain lets the write proceed; that write fills the buffer again
+            mockSocket.emit('drain');
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(mockSocket.write).toHaveBeenCalledTimes(1);
+            // Second drain completes the queued write; must resolve true so the pool does not resend
+            mockSocket.emit('drain');
+            const ok = await sendPromise;
+
+            expect(ok).toBe(true);
+            expect(mockSocket.write).toHaveBeenCalledTimes(1);
+        });
+
         it('treats a queued command as sent when drain times out', async () => {
             jest.useFakeTimers();
             try {

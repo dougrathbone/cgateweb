@@ -1,5 +1,5 @@
 name: "C-Gate Web Bridge"
-version: "1.41.0"
+version: "1.41.1"
 slug: cgateweb
 description: "Bridge between Clipsal C-Bus systems and MQTT/Home Assistant"
 url: "https://github.com/dougrathbone/cgateweb"
@@ -82,6 +82,12 @@ services:
 map:
   - "homeassistant_config:rw"
   - "share:ro"
+  - "ssl:ro"
+
+backup_exclude:
+  - "cgate/logs/*"
+  - "cgate/log/*"
+  - "cgate/event*.log"
 
 # ─── Options ────────────────────────────────────────────────────────
 # Only fields listed here appear in the UI by default.

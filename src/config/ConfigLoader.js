@@ -183,6 +183,9 @@ class ConfigLoader {
         if (options.mqtt_reject_unauthorized === false) {
             config.mqttRejectUnauthorized = false;
         }
+        if (options.mqtt_use_tls !== undefined && options.mqtt_use_tls !== null) {
+            config._mqtt_use_tls_explicit = true;
+        }
 
         // Network auto-discovery setting
         config.autoDiscoverNetworks = options.auto_discover_networks !== undefined
@@ -503,6 +506,10 @@ class ConfigLoader {
             const detectedMqtt = `${mqttConfig.host}:${mqttConfig.port}`;
             settings.mqtt = detectedMqtt;
             this.logger.info(`Applied auto-detected MQTT broker: ${redactUrl(detectedMqtt)}`);
+            if (mqttConfig.ssl === true && !settings.mqttUseTls && !settings._mqtt_use_tls_explicit) {
+                settings.mqttUseTls = true;
+                this.logger.info('Applied auto-detected MQTT TLS (mqtts)');
+            }
         }
 
         return settings;
