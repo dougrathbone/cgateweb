@@ -6,28 +6,16 @@ set -euo pipefail
 
 CGATE_MODE=$(bashio::config 'cgate_mode' 'remote')
 
-# In managed mode, wait for C-Gate to be ready
-if [[ "${CGATE_MODE}" == "managed" ]]; then
-    CGATE_PORT=$(bashio::config 'cgate_port' '20023')
-    bashio::log.info "Waiting for C-Gate to be ready on port ${CGATE_PORT}..."
+cgate_is_up() {
+    nc -z 127.0.0.1 "${CGATE_PORT}" 2>/dev/null
+}
 
-    RETRIES=0
-    MAX_RETRIES=30
-    while ! nc -z 127.0.0.1 "${CGATE_PORT}" 2>/dev/null; do
-        RETRIES=$((RETRIES + 1))
-        if [[ ${RETRIES} -ge ${MAX_RETRIES} ]]; then
-            bashio::log.error "C-Gate did not start within ${MAX_RETRIES} attempts"
-            exit 1
-        fi
-        bashio::log.debug "Waiting for C-Gate... (${RETRIES}/${MAX_RETRIES})"
-        sleep 2
-    done
+on_cgate_ready() {
     bashio::log.info "C-Gate is ready"
 
     # Issue #174: C-Gate 3.8.0 will not load a project database written by
-    # 3.3.x until TRANSFORM MIGRATE_SQL runs. Do that before the bridge
-    # starts, so it does not spend the boot sending commands at a project
-    # that was never loaded. The script exits 0 unless it is interrupted.
+    # 3.3.x until TRANSFORM MIGRATE_SQL runs. The script exits 0 unless it is
+    # interrupted.
     cgateweb-migrate-project || true
 
     # ALPHA (issue #28): when the opt-in cgate_serial_device is configured,
@@ -36,6 +24,39 @@ if [[ "${CGATE_MODE}" == "managed" ]]; then
     # delay bridge startup. The script exits 0 on every failure path;
     # '|| true' is belt and braces.
     cgateweb-serial-diagnostics || true &
+}
+
+# In managed mode, give C-Gate a head start so the project is migrated before
+# the bridge sends commands at it. If C-Gate is still not up, start the bridge
+# anyway: exiting here kept the web UI and /healthz down for as long as C-Gate
+# was, and the watchdog restarts an add-on whose /healthz never answers. The
+# bridge retries C-Gate itself.
+if [[ "${CGATE_MODE}" == "managed" ]]; then
+    CGATE_PORT=$(bashio::config 'cgate_port' '20023')
+    bashio::log.info "Waiting for C-Gate to be ready on port ${CGATE_PORT}..."
+
+    RETRIES=0
+    MAX_RETRIES=30
+    while ! cgate_is_up && [[ ${RETRIES} -lt ${MAX_RETRIES} ]]; do
+        RETRIES=$((RETRIES + 1))
+        bashio::log.debug "Waiting for C-Gate... (${RETRIES}/${MAX_RETRIES})"
+        sleep 2
+    done
+
+    if [[ ${RETRIES} -lt ${MAX_RETRIES} ]]; then
+        on_cgate_ready
+    else
+        bashio::log.warning "C-Gate is not answering on port ${CGATE_PORT} yet. Starting the bridge without it; it will connect when C-Gate is up. Check the C-Gate messages in this log if this continues."
+        # $$ is the bridge once exec runs below, so the wait ends with it and a
+        # restarted service cannot leave a second one behind.
+        (
+            while ! cgate_is_up; do
+                kill -0 $$ 2>/dev/null || exit 0
+                sleep 5
+            done
+            on_cgate_ready
+        ) &
+    fi
 fi
 
 LOG_LEVEL=$(bashio::config 'log_level' 'info')
@@ -43,7 +64,7 @@ LOG_LEVEL=$(bashio::config 'log_level' 'info')
 export NODE_ENV="production"
 export LOG_LEVEL="${LOG_LEVEL}"
 
-cd /app || exit 1
+cd "${CGATEWEB_APP_DIR:-/app}" || exit 1
 
 bashio::log.info "Starting C-Gate Web Bridge application..."
 # --max-old-space-size caps V8's old-generation heap. Node defaults to a

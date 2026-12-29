@@ -11,6 +11,12 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.4](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.4) - 2026-12-28
+
+### Fixed
+
+- **The web page and health check now work in managed mode while C-Gate is down.** The bridge starts after waiting up to a minute for C-Gate, then connects when C-Gate is up.
+
 ## [1.41.3](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.3) - 2026-12-26
 
 ### Fixed
