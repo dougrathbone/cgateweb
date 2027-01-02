@@ -210,6 +210,7 @@ schema:
   # cbus/write/.../data — see docs/Measurement Application.md.
   cbus_measurement_app_id: "int(1,255)?"
   cbus_clock_enabled: "bool?"
+  cbus_clock_set_enabled: "bool?"
   cbus_scene_module_enabled: "bool?"
   # Enable Control extra verbs (typically 203/$CB). Optional; omit from
   # options. SET/LABEL/REMOVE MQTT writes only — no HA entities.

@@ -241,6 +241,9 @@ const SECURITY_BYPASS_TOPIC_REGEX = /^cbus\/write\/(\d{1,3})\/(\d{1,3})\/panel\/
 // directly. Payload is "value,multiplier,units" (confirmed working format
 // via live end-to-end testing against real C-Gate).
 const MEASUREMENT_DATA_TOPIC_REGEX = /^cbus\/write\/(\d{1,3})\/(\d{1,3})\/(\d{1,3})\/(\d{1,3})\/data$/;
+// System clock SET. No network segment: one publish sets the C-Bus clock,
+// and C-Gate still needs net/223 on the command itself.
+const CLOCK_SET_TOPIC_REGEX = /^cbus\/write\/clock\/(date|time)$/;
 // Event-port line announcing a network finished syncing ("762 //PROJECT/254
 // Network sync ok"). The leading C-Gate timestamp is optional so the pattern
 // also matches lines already stripped of it. Captures the network id.
@@ -407,5 +410,6 @@ module.exports = {
     SECURITY_ARM_TOPIC_REGEX,
     SECURITY_BYPASS_TOPIC_REGEX,
     MEASUREMENT_DATA_TOPIC_REGEX,
+    CLOCK_SET_TOPIC_REGEX,
     CGATE_EVENT_NETWORK_SYNC_REGEX
 };

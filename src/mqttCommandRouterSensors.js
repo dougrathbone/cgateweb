@@ -3,6 +3,7 @@ const { buildMeasurementDataCommand } = require('./measurementCommand');
 const { buildTemperatureBroadcastCommand, celsiusToTemperatureBroadcastByte } = require('./temperatureCommand');
 const { buildScenePlayCommand, buildSceneRecordCommand } = require('./sceneCommand');
 const { buildEnableSetCommand, buildEnableLabelCommand, buildEnableRemoveCommand } = require('./enableCommand');
+const { buildClockDateCommand, buildClockTimeCommand } = require('./clockCommand');
 const { UNIT_TABLE: MEASUREMENT_UNIT_TABLE } = require('./applicationDecoders/measurementDecoder');
 const {
     MQTT_CMD_TYPE_RECORD,
@@ -30,6 +31,9 @@ class _MqttCommandRouterSensors {
 
     /** @type {string} */
     cbusname;
+
+    /** @type {(() => Array<string|number>)|null} */
+    getClockNetworkIds;
 
     /**
      * Queue a C-Gate command string (implemented on MqttCommandRouter).
@@ -170,6 +174,56 @@ class _MqttCommandRouterSensors {
         }
         this._queueCommand(result.command + NEWLINE);
         this.logger.info(`Enable Control ${commandType}: ${command.getNetwork()}/${command.getApplication()}/${command.getGroup()}`);
+    }
+
+    /**
+     * Set the C-Bus system clock from an MQTT date or time publish.
+     * Topics: cbus/write/clock/date (YYYY-MM-DD) and cbus/write/clock/time
+     * (HH:MM:SS). Gated on cbus_clock_set_enabled. Uses the published value,
+     * never C-Gate's "system" keyword or a host-clock schedule.
+     *
+     * C-Gate CLOCK DATE|TIME still addresses net/223, so one MQTT publish is
+     * applied to every monitored network. There is no per-network write topic.
+     *
+     * @param {'date'|'time'|string} variant
+     * @param {string} payload
+     * @param {string} topic
+     * @private
+     */
+    _handleClockSet(variant, payload, topic) {
+        if (!this.settings.cbus_clock_set_enabled) {
+            this.logger.warn(`Clock SET ignored (cbus_clock_set_enabled is off): ${topic}`);
+            return;
+        }
+
+        const networks = typeof this.getClockNetworkIds === 'function'
+            ? this.getClockNetworkIds()
+            : [];
+        const networkIds = (Array.isArray(networks) ? networks : [])
+            .map((n) => String(n).trim())
+            .filter((n) => /^\d+$/.test(n));
+        if (networkIds.length === 0) {
+            this.logger.warn(`Clock SET ignored (no C-Bus network known yet): ${topic}`);
+            return;
+        }
+
+        /** @type {string[]} */
+        const commands = [];
+        for (const network of networkIds) {
+            const result = variant === 'time'
+                ? buildClockTimeCommand({ cbusname: this.cbusname, network, time: payload })
+                : buildClockDateCommand({ cbusname: this.cbusname, network, date: payload });
+            if (result.ok === false) {
+                this.logger.warn(`Invalid clock ${variant} "${payload}" on topic ${topic} (${result.error})`);
+                return;
+            }
+            commands.push(result.command);
+        }
+
+        for (const command of commands) {
+            this._queueCommand(command + NEWLINE);
+        }
+        this.logger.info(`Clock ${variant} set to ${String(payload).trim()} on networks: ${networkIds.join(', ')}`);
     }
 }
 

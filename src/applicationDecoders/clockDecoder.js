@@ -200,4 +200,4 @@ function decodeValue() {
     return null;
 }
 
-module.exports = { appId, isClockLine, isClockRequestRefreshLine, decodeLine, decodeValue };
+module.exports = { appId, isClockLine, isClockRequestRefreshLine, decodeLine, decodeValue, parseDate, parseTime };

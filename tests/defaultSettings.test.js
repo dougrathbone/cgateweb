@@ -11,14 +11,14 @@ describe('defaultSettings — frozen baseline', () => {
         expect(defaultSettings).toStrictEqual(defaultSettingsSnapshot);
     });
 
-    it('exports the same 163 keys as the baseline', () => {
+    it('exports the same 164 keys as the baseline', () => {
         expect(Object.keys(defaultSettings).sort())
             .toEqual(Object.keys(defaultSettingsSnapshot).sort());
         // Bumping this count is only ever legitimate alongside a genuinely NEW
         // setting added to the fixture; a changed value for an existing key is
         // the thing this baseline exists to catch, and must never be "fixed"
         // in the fixture.
-        expect(Object.keys(defaultSettings)).toHaveLength(163);
+        expect(Object.keys(defaultSettings)).toHaveLength(164);
     });
 
     it('returns a fresh object so consumers cannot mutate the schema defaults', () => {
@@ -58,6 +58,10 @@ describe('measurement app id default', () => {
 describe('clock default', () => {
     it('defaults cbus_clock_enabled to false (opt-in; the bus can tick every few minutes)', () => {
         expect(defaultSettings.cbus_clock_enabled).toBe(false);
+    });
+
+    it('defaults cbus_clock_set_enabled to false (opt-in; SET would fight a PAC or Wiser time master)', () => {
+        expect(defaultSettings.cbus_clock_set_enabled).toBe(false);
     });
 });
 

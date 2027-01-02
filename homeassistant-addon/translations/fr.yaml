@@ -335,6 +335,14 @@ configuration:
       et demande un rafraîchissement à C-Gate à la connexion. Lecture seule :
       n'écrit jamais l'horloge. Désactivé par défaut, le format reposant sur peu
       de captures.
+  cbus_clock_set_enabled:
+    name: Réglage de l'horloge C-Bus
+    description: >-
+      Autorise les publications MQTT à régler l'horloge système C-Bus. Publiez
+      YYYY-MM-DD sur cbus/write/clock/date ou HH:MM:SS sur
+      cbus/write/clock/time. Désactivé par défaut pour ne pas concurrencer un
+      maître horaire PAC, Wiser ou SHAC. Pas de synchro depuis Home Assistant ni
+      l'horloge de l'hôte.
   cbus_scene_module_enabled:
     name: Commandes Scene Module
     description: >-

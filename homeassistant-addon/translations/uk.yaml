@@ -326,6 +326,14 @@ configuration:
       й просить C-Gate про оновлення під час з'єднання. Лише читання: мережевий
       годинник не встановлює. Типово вимкнено, бо формат підтверджено небагатьма
       захопленнями.
+  cbus_clock_set_enabled:
+    name: Встановлення годинника C-Bus
+    description: >-
+      Дозволяє MQTT-публікаціям встановлювати системний годинник C-Bus.
+      Публікуйте YYYY-MM-DD у cbus/write/clock/date або HH:MM:SS у
+      cbus/write/clock/time. Типово вимкнено, щоб не конфліктувати з майстром
+      часу PAC, Wiser або SHAC. Немає синхронізації з Home Assistant чи
+      годинником хоста.
   cbus_scene_module_enabled:
     name: Команди Scene Module
     description: >-

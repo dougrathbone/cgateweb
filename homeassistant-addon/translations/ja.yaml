@@ -235,6 +235,12 @@ configuration:
     description: >-
       時計ブロードキャスト（アプリ 223）を2つの診断センサーとしてデコードし、接続時に C-Gate
       へ更新を要求します。読み取り専用で、ネットワーク時計は設定しません。実キャプチャが少ないため既定はオフです。
+  cbus_clock_set_enabled:
+    name: C-Bus 時計の設定
+    description: >-
+      MQTT への日時の発行で C-Bus システム時計を設定できるようにします。 cbus/write/clock/date に
+      YYYY-MM-DD、cbus/write/clock/time に HH:MM:SS を発行します。PAC、Wiser、SHAC
+      の時刻マスターと競合しないよう既定はオフです。 Home Assistant やホスト時計からは同期しません。
   cbus_scene_module_enabled:
     name: Scene Module コマンド
     description: >-

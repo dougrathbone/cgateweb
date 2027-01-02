@@ -314,6 +314,13 @@ configuration:
       diagnostyczne i prosi C-Gate o odświeżenie przy połączeniu. Tylko odczyt:
       nigdy nie ustawia zegara. Domyślnie wyłączone, bo format opiera się na
       niewielu przechwyceniach.
+  cbus_clock_set_enabled:
+    name: Ustawianie zegara C-Bus
+    description: >-
+      Pozwala publikacjom MQTT ustawić zegar systemowy C-Bus. Opublikuj
+      YYYY-MM-DD na cbus/write/clock/date lub HH:MM:SS na cbus/write/clock/time.
+      Domyślnie wyłączone, aby nie kolidować z wzorcem czasu PAC, Wiser lub
+      SHAC. Bez synchronizacji z Home Assistant ani zegarem hosta.
   cbus_scene_module_enabled:
     name: Polecenia Scene Module
     description: >-

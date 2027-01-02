@@ -310,6 +310,14 @@ configuration:
       C-Gate om en uppdatering vid anslutning. Endast läsning: sätter aldrig
       nätverksklockan. Av som standard eftersom formatet vilar på få
       live-inspelningar.
+  cbus_clock_set_enabled:
+    name: Ställ C-Bus-klockan
+    description: >-
+      Tillåter MQTT-publiceringar att ställa C-Bus-systemklockan. Publicera
+      YYYY-MM-DD till cbus/write/clock/date eller HH:MM:SS till
+      cbus/write/clock/time. Av som standard så att detta inte krockar med en
+      PAC-, Wiser- eller SHAC-tidsmaster. Ingen synk från Home Assistant eller
+      värdklockan.
   cbus_scene_module_enabled:
     name: Scene Module-kommandon
     description: >-
