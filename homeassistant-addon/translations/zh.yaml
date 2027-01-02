@@ -216,6 +216,12 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: 诊断间隔（秒）
     description: Bridge 诊断状态的刷新频率。默认：60。
+  ha_unit_online_status_enabled:
+    name: 启用单元 OnlineStatus
+    description: 轮询 C-Gate TREEXMLDETAIL，并根据 OnlineStatus 为每个 C-Bus 单元发布一个连接状态二进制传感器。默认关闭。
+  ha_unit_online_status_interval_sec:
+    name: 单元 OnlineStatus 间隔（秒）
+    description: 单元 OnlineStatus 的刷新频率。默认：60。
   cni_offline_notification:
     name: CNI 离线通知
     description: >-

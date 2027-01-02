@@ -136,6 +136,8 @@ class CgateWebBridge {
     /** @type {*} */
     staleDeviceDetector;
     /** @type {*} */
+    unitOnlineStatusMonitor;
+    /** @type {*} */
     initializationService;
     /** @type {boolean} */
     _webListening;
@@ -213,6 +215,10 @@ class CgateWebBridge {
                     haDiscovery.isNetworkInterfaceDown = (networkId) =>
                         this.networkInterfaceMonitor.getNetwork(networkId)?.online === false;
                 }
+                if (haDiscovery) {
+                    haDiscovery.isTreeChannelBusy = () =>
+                        Boolean(this.unitOnlineStatusMonitor && this.unitOnlineStatusMonitor.claimsTreeResponses());
+                }
                 this.haDiscovery = haDiscovery;
                 this.commandResponseProcessor.haDiscovery = haDiscovery;
             },
@@ -272,6 +278,7 @@ class CgateWebBridge {
             this.stateResyncCoordinator.requestResync('mqtt-reconnect');
             this.haBridgeDiagnostics.republishDiscovery();
             this.staleDeviceDetector.republishDiscovery();
+            this.unitOnlineStatusMonitor.republishDiscovery();
         });
 
         // Data processing handlers - pass connection for per-connection line processing
@@ -309,6 +316,7 @@ class CgateWebBridge {
         this.haBridgeDiagnostics.start();
         this.haBridgeDiagnostics.publishNow('startup');
         this.staleDeviceDetector.start();
+        this.unitOnlineStatusMonitor.start();
         this._updateBridgeReadiness('startup-complete');
 
         // Off the await chain so it never gates the critical startup path.
@@ -404,6 +412,7 @@ class CgateWebBridge {
         this._clearNetworkSyncTimers();
         this.haBridgeDiagnostics.stop();
         this.staleDeviceDetector.stop();
+        this.unitOnlineStatusMonitor.stop();
 
         // Stop web server
         await this.webServer.close();

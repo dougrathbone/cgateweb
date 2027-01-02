@@ -337,6 +337,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Diagnostikintervall (sekunder)
     description: "Hur ofta bridge-diagnostikstatus uppdateras. Standard: 60."
+  ha_unit_online_status_enabled:
+    name: Aktivera enheters OnlineStatus
+    description: >-
+      Fråga C-Gate TREEXMLDETAIL och publicera en connectivity-binärsensor per
+      C-Bus-enhet från OnlineStatus. Av som standard.
+  ha_unit_online_status_interval_sec:
+    name: Intervall för enheters OnlineStatus (sekunder)
+    description: "Hur ofta enheters OnlineStatus uppdateras. Standard: 60."
   cni_offline_notification:
     name: CNI offline-avisering
     description: >-

@@ -429,6 +429,8 @@ Disable auto-discovery (`auto_discover_networks: false`) if:
 | `cbus_raw_event_log_apps` | list | `[]` | C-Bus application IDs whose raw C-Gate event lines are logged and republished to `cbus/read/{network}/{app}/{group}/raw` (`cbus/read/{network}/{app}/raw` for apps with no group, such as Audio 205 and Media Transport 192) for protocol capture. Empty disables. Noisy; leave empty in normal use. |
 | `ha_bridge_diagnostics_enabled` | boolean | `true` | Publish bridge health/diagnostic entities to Home Assistant via MQTT Discovery |
 | `ha_bridge_diagnostics_interval_sec` | integer | `60` | How often to refresh bridge diagnostic states (seconds) |
+| `ha_unit_online_status_enabled` | boolean | `false` | Poll C-Gate TREEXMLDETAIL and publish one connectivity binary sensor per C-Bus unit from OnlineStatus. Off by default. |
+| `ha_unit_online_status_interval_sec` | integer | `60` | How often unit OnlineStatus is refreshed (seconds). Minimum 30. |
 
 ### How a group's entity type is decided
 
@@ -680,6 +682,13 @@ Tighten further if you prefer separate read/write rules. Home Assistant and othe
 ### Stale Device Topics (Published by add-on)
 - `cbus/bridge/stale_devices` — integer count of stale devices
 - `cbus/bridge/stale_devices_detail` — JSON attributes with per-device details
+
+### Unit OnlineStatus Topics (Published by add-on, opt-in)
+When `ha_unit_online_status_enabled` is on, each C-Bus unit gets:
+- `cbus/read/{network}/unit/{address}/online` — `ON` when C-Gate reports OnlineStatus `online`, otherwise `OFF`
+- `cbus/read/{network}/unit/{address}/attributes` — JSON with `online_status`, `state`, and `type`
+
+Home Assistant discovery announces one `binary_sensor` per unit (`device_class: connectivity`) on the existing `C-Bus Network {network}` device.
 
 ## Device Discovery
 

@@ -103,6 +103,9 @@ class _HaDiscoveryTreeSession {
     /** @type {((networkId: string) => boolean)|null} */
     isNetworkInterfaceDown;
 
+    /** @type {(() => boolean)|null} */
+    isTreeChannelBusy;
+
     queueTreeRequest(networkId) {
         const normalizedNetwork = String(networkId);
         const state = this._getOrCreateTreeState(normalizedNetwork);
@@ -120,6 +123,16 @@ class _HaDiscoveryTreeSession {
             || (this.activeTreeSession && this.activeTreeSession.network === normalizedNetwork)
             || this._parsingNetworks.has(normalizedNetwork)) {
             this.logger.debug(`TreeXML for network ${normalizedNetwork} already in flight; skipping duplicate request`);
+            return;
+        }
+
+        if (typeof this.isTreeChannelBusy === 'function' && this.isTreeChannelBusy()) {
+            this.logger.debug(`TreeXML for network ${normalizedNetwork} deferred; unit OnlineStatus poll is using the tree channel`);
+            this._clearTimer(state, 'retryHandle');
+            state.retryHandle = this._setTimer(this._treeRetryInitialDelayMs, () => {
+                state.retryHandle = null;
+                this.queueTreeRequest(normalizedNetwork);
+            });
             return;
         }
 

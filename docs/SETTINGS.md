@@ -319,6 +319,8 @@ Temperature Broadcast (app 25) reads are always decoded. Writes use `cbus/write/
 |---|---|---|---|---|
 | `ha_bridge_diagnostics_enabled` | `ha_bridge_diagnostics_enabled` | boolean | `true` | Publish bridge health entities (connection state, queue depth, discovery counts) into Home Assistant. |
 | `ha_bridge_diagnostics_interval_sec` | `ha_bridge_diagnostics_interval_sec` | integer (**seconds**) | `60` | Publish interval. Same unit on both sides — no conversion. Floor of 10 s. |
+| `ha_unit_online_status_enabled` | `ha_unit_online_status_enabled` | boolean | `false` | Poll C-Gate `TREEXMLDETAIL` and publish each unit's `OnlineStatus`. One Home Assistant connectivity `binary_sensor` per unit when discovery is on. Off by default. |
+| `ha_unit_online_status_interval_sec` | `ha_unit_online_status_interval_sec` | integer (**seconds**) | `60` | How often unit OnlineStatus is refreshed. Same unit on both sides. Floor of 30 s. |
 | `stale_device_detection_enabled` | `stale_device_detection_enabled` | boolean | `true` | Flag devices that have not reported for a long time. |
 | `stale_device_threshold_hours` | `stale_device_threshold_hours` | integer (hours) | `24` | How long without an event before a device counts as stale. Floor of 1 hour. |
 | `stale_device_check_interval_sec` | `stale_device_check_interval_sec` | integer (**seconds**) | `3600` | How often the check runs. Same unit on both sides. Floor of 60 s. |
@@ -539,7 +541,7 @@ The one setting that is read but has no effect is `logging` — see [Logging](#l
 1. **Event port is 20025.** Not 20024, despite the add-on declaring a `20024/tcp` port mapping for C-Gate's own event port. `cbuseventport` must be 20025.
 2. **`logging` does nothing.** Use `log_level`.
 3. **`log_level` does not cover every component.** Set the `LOG_LEVEL` environment variable too when debugging a standalone install — see [Logging](#logging).
-4. **Unit conversions between add-on and standalone names.** `connection_health_check_interval_sec` to `healthCheckInterval` (ms), `connection_keep_alive_interval_sec` to `keepAliveInterval` *and* `eventConnectionKeepAliveInterval` (ms), `cover_ramp_duration_sec` to `cover_ramp_duration_ms`. `message_interval`, `getall_period`, `ha_bridge_diagnostics_interval_sec`, `stale_device_check_interval_sec` and `stale_device_threshold_hours` are **not** converted.
+4. **Unit conversions between add-on and standalone names.** `connection_health_check_interval_sec` to `healthCheckInterval` (ms), `connection_keep_alive_interval_sec` to `keepAliveInterval` *and* `eventConnectionKeepAliveInterval` (ms), `cover_ramp_duration_sec` to `cover_ramp_duration_ms`. `message_interval`, `getall_period`, `ha_bridge_diagnostics_interval_sec`, `ha_unit_online_status_interval_sec`, `stale_device_check_interval_sec` and `stale_device_threshold_hours` are **not** converted.
 5. **`getall_app_periods` changes shape.** Add-on: a list of `{app_id, period_sec}`. Standalone: a plain `{ '56': 3600 }` map.
 6. **`mqtt` is composed in the add-on** from `mqtt_host` and `mqtt_port`; standalone it is a single `host:port` string.
 7. **`web_port` is standalone-only, by design.** The add-on hardcodes `ingress_port: 8080` and its watchdog to the same port, so exposing it would let a user break ingress and the Supervisor watchdog at once.

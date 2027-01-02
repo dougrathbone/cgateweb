@@ -334,6 +334,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Interval diagnostiky (sekundy)
     description: "Jak často se aktualizují diagnostické stavy bridge. Výchozí: 60."
+  ha_unit_online_status_enabled:
+    name: Povolit OnlineStatus jednotek
+    description: >-
+      Dotazovat C-Gate TREEXMLDETAIL a publikovat jeden binární senzor
+      connectivity na jednotku C-Bus z OnlineStatus. Ve výchozím stavu vypnuto.
+  ha_unit_online_status_interval_sec:
+    name: Interval OnlineStatus jednotek (sekundy)
+    description: "Jak často se aktualizuje OnlineStatus jednotek. Výchozí: 60."
   cni_offline_notification:
     name: Oznámení o offline CNI
     description: >-

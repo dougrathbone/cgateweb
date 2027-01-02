@@ -85,6 +85,8 @@
   "ha_discovery_type_from_unit": false,
   "ha_discovery_unlisted_groups": false,
   "ha_hvac_temperature_unit": "C",
+  "ha_unit_online_status_enabled": false,
+  "ha_unit_online_status_interval_sec": 60,
   "healthCheckInterval": 30000,
   "ingressDiscoveryAttempts": 4,
   "ingressDiscoveryInitialRetryDelayMs": 1000,

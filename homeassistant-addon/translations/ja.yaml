@@ -255,6 +255,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: 診断間隔（秒）
     description: Bridge 診断状態の更新頻度。デフォルト：60。
+  ha_unit_online_status_enabled:
+    name: ユニット OnlineStatus を有効化
+    description: >-
+      C-Gate の TREEXMLDETAIL をポーリングし、OnlineStatus から C-Bus
+      ユニットごとに接続バイナリセンサーを公開します。デフォルトはオフです。
+  ha_unit_online_status_interval_sec:
+    name: ユニット OnlineStatus 間隔（秒）
+    description: ユニット OnlineStatus の更新頻度。デフォルト：60。
   cni_offline_notification:
     name: CNI オフライン通知
     description: >-

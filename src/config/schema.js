@@ -906,6 +906,23 @@ const SETTINGS_SCHEMA = {
         exposure: 'both',
         description: 'How often bridge diagnostics are published. Seconds on both sides - no unit conversion.'
     },
+    ha_unit_online_status_enabled: {
+        key: 'ha_unit_online_status_enabled',
+        type: 'boolean',
+        default: false,
+        unit: 'none',
+        exposure: 'both',
+        description: 'Poll C-Gate TREEXMLDETAIL and publish one Home Assistant connectivity binary_sensor per C-Bus unit from OnlineStatus. Off by default.',
+        reason: 'Opt-in: each poll fetches a full network tree, and most installs already have bridge health, CNI connectivity, and stale-device entities.'
+    },
+    ha_unit_online_status_interval_sec: {
+        key: 'ha_unit_online_status_interval_sec',
+        type: 'number',
+        default: 60,
+        unit: 's',
+        exposure: 'both',
+        description: 'How often unit OnlineStatus is refreshed from TREEXMLDETAIL. Seconds on both sides - no unit conversion. Floor of 30 s.'
+    },
     stale_device_detection_enabled: {
         key: 'stale_device_detection_enabled',
         type: 'boolean',

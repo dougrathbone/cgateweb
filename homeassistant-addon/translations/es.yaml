@@ -359,6 +359,17 @@ configuration:
     description: >-
       Con qué frecuencia se actualizan los estados de diagnóstico del bridge.
       Predeterminado: 60.
+  ha_unit_online_status_enabled:
+    name: Habilitar OnlineStatus de unidades
+    description: >-
+      Consultar TREEXMLDETAIL de C-Gate y publicar un sensor binario de
+      conectividad por unidad C-Bus a partir de OnlineStatus. Desactivado por
+      defecto.
+  ha_unit_online_status_interval_sec:
+    name: Intervalo de OnlineStatus de unidades (segundos)
+    description: >-
+      Con qué frecuencia se actualiza el OnlineStatus de las unidades.
+      Predeterminado: 60.
   cni_offline_notification:
     name: Notificación de CNI desconectado
     description: >-

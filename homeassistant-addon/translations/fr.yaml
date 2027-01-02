@@ -365,6 +365,16 @@ configuration:
     description: >-
       Fréquence de rafraîchissement des états de diagnostic du bridge. Par
       défaut : 60.
+  ha_unit_online_status_enabled:
+    name: Activer OnlineStatus des unités
+    description: >-
+      Interroger TREEXMLDETAIL de C-Gate et publier un capteur binaire de
+      connectivité par unité C-Bus à partir d'OnlineStatus. Désactivé par
+      défaut.
+  ha_unit_online_status_interval_sec:
+    name: Intervalle OnlineStatus des unités (secondes)
+    description: "Fréquence de rafraîchissement de l'OnlineStatus des unités. Par défaut :
+      60."
   cni_offline_notification:
     name: Notification CNI hors ligne
     description: >-

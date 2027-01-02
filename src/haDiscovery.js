@@ -88,6 +88,11 @@ class HaDiscovery {
         // spending the retry budget (issue #122).
         /** @type {((networkId: string) => boolean)|null} */
         this.isNetworkInterfaceDown = null;
+        // Optional: () => boolean. True while a TREEXMLDETAIL unit OnlineStatus
+        // poll owns the C-Gate tree stream, so a discovery TREEXML is deferred
+        // instead of racing that response.
+        /** @type {(() => boolean)|null} */
+        this.isTreeChannelBusy = null;
         this.logger = createLogger({ component: 'HaDiscovery' });
         // Tracks all discovery config topics published in this session so that
         // stale retained messages can be cleared when devices are excluded or change type.
@@ -204,6 +209,16 @@ class HaDiscovery {
         this._deviceDiscoveryComponents = new Map();
         this._deviceDiscoveryMigratedTopics = new Set();
         this._loadDeviceDiscoveryMigratedStore();
+    }
+
+    /**
+     * True while a TREEXML is queued, streaming, or being parsed.
+     * @returns {boolean}
+     */
+    hasTreeInFlight() {
+        return this.pendingTreeNetworks.length > 0
+            || this.activeTreeSession !== null
+            || this._parsingNetworks.size > 0;
     }
 
     /**

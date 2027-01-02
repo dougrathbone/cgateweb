@@ -336,6 +336,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Diagnostics Interval (seconds)
     description: "How often bridge diagnostic states are refreshed. Default: 60."
+  ha_unit_online_status_enabled:
+    name: Enable Unit OnlineStatus
+    description: >-
+      Poll C-Gate TREEXMLDETAIL and publish one connectivity binary sensor per
+      C-Bus unit from OnlineStatus. Off by default.
+  ha_unit_online_status_interval_sec:
+    name: Unit OnlineStatus Interval (seconds)
+    description: "How often unit OnlineStatus is refreshed. Default: 60."
   cni_offline_notification:
     name: CNI Offline Notification
     description: >-

@@ -252,6 +252,27 @@ describe('CommandResponseProcessor', () => {
             expect(mockHaDiscovery.handleTreeStart).toHaveBeenCalledWith('tree start data');
         });
 
+        it('routes tree responses to the unit OnlineStatus monitor while it claims the stream', () => {
+            const monitor = {
+                claimsTreeResponses: jest.fn(() => true),
+                handleTreeStart: jest.fn(),
+                handleTreeData: jest.fn(),
+                handleTreeEnd: jest.fn()
+            };
+            processor.unitOnlineStatusMonitor = monitor;
+
+            processor._processCommandResponse(CGATE_RESPONSE_TREE_START, 'detail start');
+            processor._processCommandResponse(CGATE_RESPONSE_TREE_DATA, '<Unit/>');
+            processor._processCommandResponse(CGATE_RESPONSE_TREE_END, 'detail end');
+
+            expect(monitor.handleTreeStart).toHaveBeenCalledWith('detail start');
+            expect(monitor.handleTreeData).toHaveBeenCalledWith('<Unit/>');
+            expect(monitor.handleTreeEnd).toHaveBeenCalledWith('detail end');
+            expect(mockHaDiscovery.handleTreeStart).not.toHaveBeenCalled();
+            expect(mockHaDiscovery.handleTreeData).not.toHaveBeenCalled();
+            expect(mockHaDiscovery.handleTreeEnd).not.toHaveBeenCalled();
+        });
+
         it('should route tree data responses to HA discovery', () => {
             processor._processCommandResponse(CGATE_RESPONSE_TREE_DATA, 'tree data');
             

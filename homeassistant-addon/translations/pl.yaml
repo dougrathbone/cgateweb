@@ -340,6 +340,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Interwał diagnostyki (sekundy)
     description: "Jak często odświeżane są stany diagnostyczne bridge. Domyślnie: 60."
+  ha_unit_online_status_enabled:
+    name: Włącz OnlineStatus jednostek
+    description: >-
+      Odpytywać TREEXMLDETAIL C-Gate i publikować jeden binarny czujnik
+      connectivity na jednostkę C-Bus z OnlineStatus. Domyślnie wyłączone.
+  ha_unit_online_status_interval_sec:
+    name: Interwał OnlineStatus jednostek (sekundy)
+    description: "Jak często odświeżany jest OnlineStatus jednostek. Domyślnie: 60."
   cni_offline_notification:
     name: Powiadomienie o offline CNI
     description: >-

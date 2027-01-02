@@ -350,6 +350,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Интервал диагностики (секунды)
     description: "Как часто обновляются диагностические состояния bridge. По умолчанию: 60."
+  ha_unit_online_status_enabled:
+    name: Включить OnlineStatus модулей
+    description: >-
+      Опрашивать TREEXMLDETAIL C-Gate и публиковать по одному бинарному датчику
+      connectivity на модуль C-Bus из OnlineStatus. По умолчанию выключено.
+  ha_unit_online_status_interval_sec:
+    name: Интервал OnlineStatus модулей (секунды)
+    description: "Как часто обновляется OnlineStatus модулей. По умолчанию: 60."
   cni_offline_notification:
     name: Уведомление об отключении CNI
     description: >-
