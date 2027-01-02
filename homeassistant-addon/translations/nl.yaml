@@ -320,6 +320,14 @@ configuration:
       C-Gate bij verbinden om een verversing. Alleen lezen: de netwerkklok wordt
       nooit gezet. Standaard uit omdat het berichtformaat op weinig live
       captures rust.
+  cbus_clock_set_enabled:
+    name: C-Bus-klok zetten
+    description: >-
+      Staat MQTT-publicaties toe om de C-Bus-systeemklok te zetten. Publiceer
+      YYYY-MM-DD naar cbus/write/clock/date of HH:MM:SS naar
+      cbus/write/clock/time. Standaard uit zodat dit geen PAC-, Wiser- of
+      SHAC-tijdmaster tegenwerkt. Geen sync vanuit Home Assistant of de
+      hostklok.
   cbus_scene_module_enabled:
     name: Scene Module-commando's
     description: >-

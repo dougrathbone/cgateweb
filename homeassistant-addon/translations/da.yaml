@@ -313,6 +313,14 @@ configuration:
       C-Gate om en opdatering ved forbindelse. Kun læsning: sætter aldrig
       netværksuret. Fra som standard, fordi formatet bygger på få
       live-optagelser.
+  cbus_clock_set_enabled:
+    name: Stil C-Bus-uret
+    description: >-
+      Tillader MQTT-publiceringer at stille C-Bus-systemuret. Publicer
+      YYYY-MM-DD til cbus/write/clock/date eller HH:MM:SS til
+      cbus/write/clock/time. Slået fra som standard, så dette ikke kæmper mod en
+      PAC-, Wiser- eller SHAC-tidsmaster. Ingen synk fra Home Assistant eller
+      værtsuret.
   cbus_scene_module_enabled:
     name: Scene Module-kommandoer
     description: >-

@@ -203,7 +203,7 @@ The poll expands to `network/application` pairs covering lighting (56) plus whic
 | `ha_discovery_networks` | `ha_discovery_networks` | number[] | `[]` | Networks to scan for discovery. In the add-on this falls back to `getall_networks` when left empty. Also drives the security zone status sync. |
 | `ha_discovery_scene_enabled` | `ha_discovery_scene_enabled` | boolean | `true` | Publish an HA `scene` entity per trigger group alongside the `event`, `button`, and `number` entities. Set `false` to suppress scenes. |
 
-> **Add-on gating:** most `ha_discovery_*` options are only applied when `ha_discovery_enabled` is on. The deliberate exceptions are `cbus_aircon_app_id`, `cbus_aircon_control_enabled`, `cbus_security_app_id`, the three `cbus_security_*_enabled` switches, `cbus_measurement_app_id`, `cbus_clock_enabled`, `cbus_scene_module_enabled` and `cbus_enable_control_app_id` — those operate over plain MQTT and would otherwise silently stop working for MQTT-only installs.
+> **Add-on gating:** most `ha_discovery_*` options are only applied when `ha_discovery_enabled` is on. The deliberate exceptions are `cbus_aircon_app_id`, `cbus_aircon_control_enabled`, `cbus_security_app_id`, the three `cbus_security_*_enabled` switches, `cbus_measurement_app_id`, `cbus_clock_enabled`, `cbus_clock_set_enabled`, `cbus_scene_module_enabled` and `cbus_enable_control_app_id` — those operate over plain MQTT and would otherwise silently stop working for MQTT-only installs.
 
 ---
 
@@ -287,9 +287,12 @@ Zone sensors are read-only and on by default. Every write path is separately opt
 
 | Setting | Add-on option | Type | Default | Notes |
 |---|---|---|---|---|
-| `cbus_clock_enabled` | `cbus_clock_enabled` | boolean | `false` | Decode the network clock (`223`/`$DF`) and publish the date and time it broadcasts as two diagnostic sensors on the C-Bus network device. On connect, also asks C-Gate for a clock refresh. Off by default because the bus can tick every few minutes. Reading only — cgateweb never sets the C-Bus clock. |
+| `cbus_clock_enabled` | `cbus_clock_enabled` | boolean | `false` | Decode the network clock (`223`/`$DF`) and publish the date and time it broadcasts as two diagnostic sensors on the C-Bus network device. On connect, also asks C-Gate for a clock refresh. Off by default because the bus can tick every few minutes. Reading only — this flag never sets the C-Bus clock. |
+| `cbus_clock_set_enabled` | `cbus_clock_set_enabled` | boolean | `false` | Allow MQTT to set the C-Bus system clock. Publish `YYYY-MM-DD` to `cbus/write/clock/date` or `HH:MM:SS` to `cbus/write/clock/time`. cgateweb sends C-Gate `CLOCK DATE` / `CLOCK TIME` with that value. Off by default so it does not fight a PAC, Wiser, or SHAC time master. No Home Assistant or host-clock schedule sync. Independent of `cbus_clock_enabled`. |
 
 Clock traffic uses a two-segment address (network and application, no group) that the standard event parser cannot read, so these lines are kept away from it whether or not this setting is on; before this existed they were discarded entirely and could not even be captured with `cbusRawEventLogApps`.
+
+With `cbus_clock_set_enabled` on, a date or time published to those write topics is applied to the C-Bus system clock. C-Gate `CLOCK DATE` / `CLOCK TIME` still address `net/223`, so one MQTT publish is sent to each monitored network. There is no per-network write topic, no Home Assistant entity for the write, and nothing runs on a timer.
 
 The sensors carry no `device_class`. Home Assistant's `timestamp` class wants ISO 8601 with a UTC offset, and the bus sends date and time as separate broadcasts with no timezone on either — synthesising one would mean assuming the network runs in the bridge's timezone, and a timestamp entity renders as relative time, which would make a drifted clock look like a plausible instant and hide the fault the sensor exists to reveal.
 
@@ -545,4 +548,4 @@ The one setting that is read but has no effect is `logging` — see [Logging](#l
 7. **`web_port` is standalone-only, by design.** The add-on hardcodes `ingress_port: 8080` and its watchdog to the same port, so exposing it would let a user break ingress and the Supervisor watchdog at once.
 8. **`mqttCertFile` and `mqttKeyFile` are standalone-only.** The add-on exposes `mqtt_ca_file` but no client certificate or key option, so mutual TLS is not configurable there.
 9. **`trace` is standalone-only.** The add-on's `log_level` schema is `list(debug|info|warn|error)`; anything else falls back to `info`.
-10. **Most `ha_discovery_*` add-on options are ignored when `ha_discovery_enabled` is off.** The exceptions — `cbus_aircon_app_id`, `cbus_aircon_control_enabled`, `cbus_security_app_id`, the `cbus_security_*_enabled` switches, `cbus_measurement_app_id`, `cbus_clock_enabled`, `cbus_scene_module_enabled` and `cbus_enable_control_app_id` — are deliberate, so MQTT-only installs keep working.
+10. **Most `ha_discovery_*` add-on options are ignored when `ha_discovery_enabled` is off.** The exceptions — `cbus_aircon_app_id`, `cbus_aircon_control_enabled`, `cbus_security_app_id`, the `cbus_security_*_enabled` switches, `cbus_measurement_app_id`, `cbus_clock_enabled`, `cbus_clock_set_enabled`, `cbus_scene_module_enabled` and `cbus_enable_control_app_id` — are deliberate, so MQTT-only installs keep working.

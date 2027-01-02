@@ -193,6 +193,12 @@ exports.web_bind_host = '127.0.0.1';
 // 'sensor' entities. Also allows injecting readings onto the bus.
 // exports.cbus_measurement_app_id = '228';
 
+// --- C-Bus clock SET (application 223) ---
+// Publish YYYY-MM-DD to cbus/write/clock/date or HH:MM:SS to
+// cbus/write/clock/time. Off by default; does not sync from the host clock.
+// Independent of cbus_clock_enabled (the read sensors).
+// exports.cbus_clock_set_enabled = true;
+
 // --- Enable Control extra verbs (typically application 203) ---
 // MQTT-only SET/LABEL/REMOVE (ON/OFF/RAMP already work without this).
 // REMOVE deletes the C-Gate group object; the MQTT payload must be ON.

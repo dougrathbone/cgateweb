@@ -1,6 +1,6 @@
 'use strict';
 
-const { buildClockRequestRefresh } = require('../src/clockCommand');
+const { buildClockRequestRefresh, buildClockDateCommand, buildClockTimeCommand } = require('../src/clockCommand');
 const { buildTemperatureBroadcastCommand, celsiusToTemperatureBroadcastByte } = require('../src/temperatureCommand');
 const { buildScenePlayCommand, buildSceneRecordCommand } = require('../src/sceneCommand');
 const {
@@ -14,6 +14,23 @@ describe('clockCommand', () => {
     it('builds CLOCK REQUEST_REFRESH for the network clock app', () => {
         expect(buildClockRequestRefresh({ cbusname: 'HOME', network: 254 }))
             .toBe('clock request_refresh //HOME/254/223');
+    });
+
+    it('builds CLOCK DATE with an explicit MQTT date, not the C-Gate system keyword', () => {
+        expect(buildClockDateCommand({ cbusname: 'HOME', network: 254, date: '2027-01-02' }))
+            .toEqual({ ok: true, command: 'clock date //HOME/254/223 2027-01-02' });
+    });
+
+    it('builds CLOCK TIME with an explicit MQTT time and omits the daylight flag', () => {
+        expect(buildClockTimeCommand({ cbusname: 'HOME', network: 254, time: '23:54:01' }))
+            .toEqual({ ok: true, command: 'clock time //HOME/254/223 23:54:01' });
+    });
+
+    it('rejects a date or time C-Gate would not accept, including the system keyword', () => {
+        expect(buildClockDateCommand({ cbusname: 'HOME', network: 254, date: 'system' }).ok).toBe(false);
+        expect(buildClockDateCommand({ cbusname: 'HOME', network: 254, date: '2026-02-30' }).ok).toBe(false);
+        expect(buildClockTimeCommand({ cbusname: 'HOME', network: 254, time: 'system' }).ok).toBe(false);
+        expect(buildClockTimeCommand({ cbusname: 'HOME', network: 254, time: '24:00:00' }).ok).toBe(false);
     });
 });
 

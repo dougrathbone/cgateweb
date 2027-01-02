@@ -326,6 +326,13 @@ configuration:
       beim Verbinden eine Uhr-Aktualisierung an. Nur lesen: die Netzwerkuhr wird
       nie gesetzt. Standardmäßig aus, weil das Nachrichtenformat nur durch
       wenige Live-Mitschnitte belegt ist.
+  cbus_clock_set_enabled:
+    name: C-Bus-Uhr stellen
+    description: >-
+      Erlaubt MQTT-Nachrichten, die C-Bus-Systemuhr zu stellen. YYYY-MM-DD an
+      cbus/write/clock/date oder HH:MM:SS an cbus/write/clock/time senden.
+      Standardmäßig aus, damit kein PAC-, Wiser- oder SHAC-Zeitmaster gestört
+      wird. Keine Sync von Home Assistant oder der Host-Uhr.
   cbus_scene_module_enabled:
     name: Scene-Module-Befehle
     description: >-

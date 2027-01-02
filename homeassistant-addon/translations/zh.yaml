@@ -196,6 +196,12 @@ configuration:
   cbus_clock_enabled:
     name: C-Bus 网络时钟
     description: 将时钟广播（应用 223）解码为两个诊断传感器，并在连接时向 C-Gate 请求刷新。只读：从不设置网络时钟。默认关闭，因为报文格式仅有少量实捕获。
+  cbus_clock_set_enabled:
+    name: 设置 C-Bus 时钟
+    description: >-
+      允许通过 MQTT 发布来设置 C-Bus 系统时钟。向 cbus/write/clock/date 发布 YYYY-MM-DD，或向
+      cbus/write/clock/time 发布 HH:MM:SS。默认关闭，以免与 PAC、Wiser 或 SHAC 时间主站冲突。不会从
+      Home Assistant 或主机时钟同步。
   cbus_scene_module_enabled:
     name: Scene Module 命令
     description: >-

@@ -862,6 +862,15 @@ const SETTINGS_SCHEMA = {
         exposure: 'both',
         description: 'Decode C-Bus Clock and Timekeeping (app 223/$DF) broadcasts and publish the network date and time to cbus/read/{net}/223/clock/date and /time, plus two diagnostic sensors when discovery is on. On connect, also asks C-Gate for a clock refresh. Read-only: this never sets the network clock.'
     },
+    cbus_clock_set_enabled: {
+        key: 'cbus_clock_set_enabled',
+        type: 'boolean',
+        default: false,
+        unit: 'none',
+        exposure: 'both',
+        description: 'Allow MQTT publishes of a date or time to set the C-Bus system clock (C-Gate CLOCK DATE|TIME with the published value). Topics: cbus/write/clock/date (YYYY-MM-DD) and cbus/write/clock/time (HH:MM:SS). Off by default so the bridge does not fight a PAC, Wiser, or SHAC time master. Independent of cbus_clock_enabled; the existing clock read sensors stay read-only.',
+        reason: 'Opt-in write. Clock SET happens only when something publishes a date or time on MQTT — never from the host clock, Home Assistant, or a schedule. C-Gate has no network-less CLOCK address, so each monitored network\'s app 223 is set from that one publish.'
+    },
     cbus_scene_module_enabled: {
         key: 'cbus_scene_module_enabled',
         type: 'boolean',

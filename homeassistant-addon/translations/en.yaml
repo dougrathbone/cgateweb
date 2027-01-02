@@ -309,6 +309,13 @@ configuration:
       sensors, and ask C-Gate for a clock refresh on connect. Read-only: this
       never sets the network clock. Off by default because the message format
       rests on a small live capture.
+  cbus_clock_set_enabled:
+    name: C-Bus clock SET
+    description: >-
+      Allow MQTT publishes to set the C-Bus system clock. Publish YYYY-MM-DD to
+      cbus/write/clock/date or HH:MM:SS to cbus/write/clock/time. Off by default
+      so this does not fight a PAC, Wiser, or SHAC time master. Does not sync
+      from Home Assistant or the host clock.
   cbus_scene_module_enabled:
     name: Scene Module commands
     description: >-

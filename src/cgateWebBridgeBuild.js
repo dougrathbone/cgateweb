@@ -175,7 +175,15 @@ class _CgateWebBridgeBuild {
             deviceStateManager: this.deviceStateManager,
             mqttClient: { publish: (topic, payload, opts) => this.mqttManager.publish(topic, payload, opts) },
             settings: this.settings,
-            airconControlRegistry: this.airconControlRegistry
+            airconControlRegistry: this.airconControlRegistry,
+            // Late-bound: initializationService is assigned after command routing.
+            getClockNetworkIds: () => {
+                if (this.initializationService
+                    && typeof this.initializationService._resolveMonitorNetworkIds === 'function') {
+                    return this.initializationService._resolveMonitorNetworkIds();
+                }
+                return [];
+            }
         });
 
         // Per-connection line processors to prevent data interleaving across pool connections.

@@ -359,6 +359,30 @@ describe('ConfigLoader', () => {
         });
     });
 
+    describe('add-on clock SET', () => {
+        const newLoader = () => new ConfigLoader({
+            environmentDetector: {
+                detect: () => ({ type: 'addon', isAddon: true, optionsPath: '/data/options.json' })
+            }
+        });
+
+        it('carries cbus_clock_set_enabled through the add-on conversion', () => {
+            const config = newLoader()._convertAddonOptionsToSettings({
+                cgate_host: '192.168.1.100',
+                cbus_clock_set_enabled: true
+            });
+            expect(config.cbus_clock_set_enabled).toBe(true);
+        });
+
+        it('maps an explicit false through as false', () => {
+            const config = newLoader()._convertAddonOptionsToSettings({
+                cgate_host: '192.168.1.100',
+                cbus_clock_set_enabled: false
+            });
+            expect(config.cbus_clock_set_enabled).toBe(false);
+        });
+    });
+
     describe('add-on fallbacks come from the schema', () => {
         const newLoader = () => new ConfigLoader({
             environmentDetector: {

@@ -4497,6 +4497,105 @@ configuration:
         годинник не встановлює. Типово вимкнено, бо формат підтверджено небагатьма
         захопленнями."
 
+  cbus_clock_set_enabled:
+    name:
+      en: C-Bus clock SET
+      de: C-Bus-Uhr stellen
+      es: Ajuste del reloj C-Bus
+      fr: Réglage de l'horloge C-Bus
+      it: Impostazione orologio C-Bus
+      nl: C-Bus-klok zetten
+      pt: Acerto do relógio C-Bus
+      ru: Установка часов C-Bus
+      zh: 设置 C-Bus 时钟
+      ja: C-Bus 時計の設定
+      ko: C-Bus 시계 설정
+      pl: Ustawianie zegara C-Bus
+      sv: Ställ C-Bus-klockan
+      no: Still C-Bus-klokken
+      da: Stil C-Bus-uret
+      cs: Nastavení hodin C-Bus
+      uk: Встановлення годинника C-Bus
+    description:
+      en: "Allow MQTT publishes to set the C-Bus system clock. Publish YYYY-MM-DD
+        to cbus/write/clock/date or HH:MM:SS to cbus/write/clock/time. Off by
+        default so this does not fight a PAC, Wiser, or SHAC time master. Does
+        not sync from Home Assistant or the host clock."
+      de: "Erlaubt MQTT-Nachrichten, die C-Bus-Systemuhr zu stellen. YYYY-MM-DD an
+        cbus/write/clock/date oder HH:MM:SS an cbus/write/clock/time senden.
+        Standardmäßig aus, damit kein PAC-, Wiser- oder SHAC-Zeitmaster
+        gestört wird. Keine Sync von Home Assistant oder der Host-Uhr."
+      es: "Permite que publicaciones MQTT pongan el reloj del sistema C-Bus. Publique
+        YYYY-MM-DD en cbus/write/clock/date o HH:MM:SS en cbus/write/clock/time.
+        Desactivado por defecto para no interferir con un maestro de hora PAC,
+        Wiser o SHAC. No sincroniza desde Home Assistant ni el reloj del host."
+      fr: "Autorise les publications MQTT à régler l'horloge système C-Bus. Publiez
+        YYYY-MM-DD sur cbus/write/clock/date ou HH:MM:SS sur
+        cbus/write/clock/time. Désactivé par défaut pour ne pas concurrencer un
+        maître horaire PAC, Wiser ou SHAC. Pas de synchro depuis Home Assistant
+        ni l'horloge de l'hôte."
+      it: "Consente alle pubblicazioni MQTT di impostare l'orologio di sistema C-Bus.
+        Pubblicare YYYY-MM-DD su cbus/write/clock/date o HH:MM:SS su
+        cbus/write/clock/time. Disattivo di default per non contrastare un
+        master orario PAC, Wiser o SHAC. Nessuna sync da Home Assistant o
+        dall'orologio host."
+      nl: "Staat MQTT-publicaties toe om de C-Bus-systeemklok te zetten. Publiceer
+        YYYY-MM-DD naar cbus/write/clock/date of HH:MM:SS naar
+        cbus/write/clock/time. Standaard uit zodat dit geen PAC-, Wiser- of
+        SHAC-tijdmaster tegenwerkt. Geen sync vanuit Home Assistant of de
+        hostklok."
+      pt: "Permite que publicações MQTT acertem o relógio de sistema C-Bus. Publique
+        YYYY-MM-DD em cbus/write/clock/date ou HH:MM:SS em
+        cbus/write/clock/time. Desligado por omissão para não competir com um
+        mestre de hora PAC, Wiser ou SHAC. Sem sincronização a partir do Home
+        Assistant ou do relógio do anfitrião."
+      ru: "Разрешает MQTT-публикациям устанавливать системные часы C-Bus. Публикуйте
+        YYYY-MM-DD в cbus/write/clock/date или HH:MM:SS в
+        cbus/write/clock/time. По умолчанию выкл., чтобы не спорить с мастером
+        времени PAC, Wiser или SHAC. Нет синхронизации с Home Assistant или
+        часами хоста."
+      zh: "允许通过 MQTT 发布来设置 C-Bus 系统时钟。向 cbus/write/clock/date 发布
+        YYYY-MM-DD，或向 cbus/write/clock/time 发布 HH:MM:SS。默认关闭，以免与
+        PAC、Wiser 或 SHAC 时间主站冲突。不会从 Home Assistant 或主机时钟同步。"
+      ja: "MQTT への日時の発行で C-Bus システム時計を設定できるようにします。
+        cbus/write/clock/date に YYYY-MM-DD、cbus/write/clock/time に HH:MM:SS
+        を発行します。PAC、Wiser、SHAC の時刻マスターと競合しないよう既定はオフです。
+        Home Assistant やホスト時計からは同期しません。"
+      ko: "MQTT로 날짜나 시각을 게시해 C-Bus 시스템 시계를 맞출 수 있게 합니다.
+        cbus/write/clock/date에 YYYY-MM-DD, cbus/write/clock/time에 HH:MM:SS를
+        게시합니다. PAC, Wiser, SHAC 시간 마스터와 충돌하지 않도록 기본값은 꺼짐입니다.
+        Home Assistant나 호스트 시계와는 동기화하지 않습니다."
+      pl: "Pozwala publikacjom MQTT ustawić zegar systemowy C-Bus. Opublikuj
+        YYYY-MM-DD na cbus/write/clock/date lub HH:MM:SS na
+        cbus/write/clock/time. Domyślnie wyłączone, aby nie kolidować z
+        wzorcem czasu PAC, Wiser lub SHAC. Bez synchronizacji z Home Assistant
+        ani zegarem hosta."
+      sv: "Tillåter MQTT-publiceringar att ställa C-Bus-systemklockan. Publicera
+        YYYY-MM-DD till cbus/write/clock/date eller HH:MM:SS till
+        cbus/write/clock/time. Av som standard så att detta inte krockar med en
+        PAC-, Wiser- eller SHAC-tidsmaster. Ingen synk från Home Assistant
+        eller värdklockan."
+      no: "Tillater MQTT-publiseringer å stille C-Bus-systemklokken. Publiser
+        YYYY-MM-DD til cbus/write/clock/date eller HH:MM:SS til
+        cbus/write/clock/time. Av som standard slik at dette ikke kjemper mot
+        en PAC-, Wiser- eller SHAC-tidsmester. Ingen synk fra Home Assistant
+        eller vertsklokken."
+      da: "Tillader MQTT-publiceringer at stille C-Bus-systemuret. Publicer
+        YYYY-MM-DD til cbus/write/clock/date eller HH:MM:SS til
+        cbus/write/clock/time. Slået fra som standard, så dette ikke kæmper
+        mod en PAC-, Wiser- eller SHAC-tidsmaster. Ingen synk fra Home
+        Assistant eller værtsuret."
+      cs: "Umožní MQTT publikacím nastavit systémové hodiny C-Bus. Publikujte
+        YYYY-MM-DD na cbus/write/clock/date nebo HH:MM:SS na
+        cbus/write/clock/time. Ve výchozím stavu vypnuto, aby to nebojovalo s
+        časovým masterem PAC, Wiser nebo SHAC. Žádná synchronizace z Home
+        Assistant ani z hodin hostitele."
+      uk: "Дозволяє MQTT-публікаціям встановлювати системний годинник C-Bus.
+        Публікуйте YYYY-MM-DD у cbus/write/clock/date або HH:MM:SS у
+        cbus/write/clock/time. Типово вимкнено, щоб не конфліктувати з
+        майстром часу PAC, Wiser або SHAC. Немає синхронізації з Home
+        Assistant чи годинником хоста."
+
   cbus_scene_module_enabled:
     name:
       en: Scene Module commands

@@ -1612,4 +1612,72 @@ describe('MqttCommandRouter', () => {
             warnSpy.mockRestore();
         });
     });
+
+    describe('C-Bus system clock SET (cbus/write/clock/date|time)', () => {
+        beforeEach(() => {
+            router.getClockNetworkIds = () => ['254'];
+        });
+
+        it('ignores clock SET when the feature is off', () => {
+            const warnSpy = jest.spyOn(router.logger, 'warn');
+            router.routeMessage('cbus/write/clock/date', '2027-01-02');
+            expect(mockQueue.add).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('cbus_clock_set_enabled is off'));
+            warnSpy.mockRestore();
+        });
+
+        it('sends CLOCK DATE and CLOCK TIME from the published MQTT values', () => {
+            router.settings.cbus_clock_set_enabled = true;
+            router.routeMessage('cbus/write/clock/date', '2027-01-02');
+            expect(mockQueue.add).toHaveBeenCalledWith('clock date //TestProject/254/223 2027-01-02\n');
+            mockQueue.add.mockClear();
+            router.routeMessage('cbus/write/clock/time', '23:54:01');
+            expect(mockQueue.add).toHaveBeenCalledWith('clock time //TestProject/254/223 23:54:01\n');
+        });
+
+        it('does not use the C-Gate system keyword or the host clock', () => {
+            router.settings.cbus_clock_set_enabled = true;
+            router.routeMessage('cbus/write/clock/date', '2027-01-02');
+            const sent = mockQueue.add.mock.calls[0][0];
+            expect(sent).not.toMatch(/\bsystem\b/);
+        });
+
+        it('applies one MQTT publish to each monitored network, without a per-network write topic', () => {
+            router.settings.cbus_clock_set_enabled = true;
+            router.getClockNetworkIds = () => ['254', '253'];
+            router.routeMessage('cbus/write/clock/time', '08:00:00');
+            expect(mockQueue.add).toHaveBeenCalledWith('clock time //TestProject/254/223 08:00:00\n');
+            expect(mockQueue.add).toHaveBeenCalledWith('clock time //TestProject/253/223 08:00:00\n');
+            mockQueue.add.mockClear();
+            router.routeMessage('cbus/write/254/223/clock/time', '08:00:00');
+            expect(mockQueue.add).not.toHaveBeenCalled();
+        });
+
+        it('rejects a payload that is not a real date or time', () => {
+            router.settings.cbus_clock_set_enabled = true;
+            const warnSpy = jest.spyOn(router.logger, 'warn');
+            router.routeMessage('cbus/write/clock/date', 'system');
+            router.routeMessage('cbus/write/clock/time', '25:00:00');
+            expect(mockQueue.add).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid clock date'));
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid clock time'));
+            warnSpy.mockRestore();
+        });
+
+        it('does not send when no C-Bus network is known yet', () => {
+            router.settings.cbus_clock_set_enabled = true;
+            router.getClockNetworkIds = () => [];
+            const warnSpy = jest.spyOn(router.logger, 'warn');
+            router.routeMessage('cbus/write/clock/date', '2027-01-02');
+            expect(mockQueue.add).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('no C-Bus network'));
+            warnSpy.mockRestore();
+        });
+
+        it('leaves clock SET off when only the read sensors are enabled', () => {
+            router.settings.cbus_clock_enabled = true;
+            router.routeMessage('cbus/write/clock/date', '2027-01-02');
+            expect(mockQueue.add).not.toHaveBeenCalled();
+        });
+    });
 });

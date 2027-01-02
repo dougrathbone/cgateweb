@@ -32,7 +32,8 @@ const {
     NEWLINE,
     SECURITY_ARM_TOPIC_REGEX,
     SECURITY_BYPASS_TOPIC_REGEX,
-    MEASUREMENT_DATA_TOPIC_REGEX
+    MEASUREMENT_DATA_TOPIC_REGEX,
+    CLOCK_SET_TOPIC_REGEX
 } = require('./constants');
 
 /**
@@ -79,6 +80,7 @@ const {
  * @property {(command: import('./cbusCommand'), payload: string, topic: string) => void} _handleTemperatureBroadcast
  * @property {(command: import('./cbusCommand'), payload: string, topic: string) => void} _handleSceneModule
  * @property {(command: import('./cbusCommand'), payload: string, topic: string) => void} _handleEnableControl
+ * @property {(variant: string, payload: string, topic: string) => void} _handleClockSet
  */
 
 class MqttCommandRouter extends EventEmitter {
@@ -95,6 +97,7 @@ class MqttCommandRouter extends EventEmitter {
      * @param {Object}       [options.settings] - Application settings (cover_ramp_duration_ms etc.)
      * @param {Object}       [options.coverRampTracker] - Shared CoverRampTracker instance (optional)
      * @param {Object}       [options.airconControlRegistry] - AirconControlRegistry holding learned thermostat state (optional)
+     * @param {() => Array<string|number>} [options.getClockNetworkIds] - Networks whose app 223 clock a system SET applies to
      */
     constructor(options) {
         super();
@@ -108,6 +111,9 @@ class MqttCommandRouter extends EventEmitter {
         this.settings = options.settings || {};
         // Per-thermostat ward/zone/type state for native Air Conditioning writes.
         this.airconControlRegistry = options.airconControlRegistry || null;
+        this.getClockNetworkIds = typeof options.getClockNetworkIds === 'function'
+            ? options.getClockNetworkIds
+            : null;
         // Pending debounced native-aircon setpoint writes: "net/unit" -> { handle }.
         this._airconSetpointTimers = new Map();
 
@@ -179,6 +185,17 @@ class MqttCommandRouter extends EventEmitter {
             if (this._hasAddressInRange(topic, { network, application })) {
                 self._handleSecurityBypass(network, application, topic);
             }
+            return;
+        }
+
+        // System clock SET: cbus/write/clock/date|time has no network or
+        // application, so it can't parse as a CBusCommand.
+        const clockSetMatch = topic.match(CLOCK_SET_TOPIC_REGEX);
+        if (clockSetMatch) {
+            const sensors = /** @type {MqttCommandRouter & MqttCommandRouterSensorsMethods} */ (
+                /** @type {unknown} */ (this)
+            );
+            sensors._handleClockSet(clockSetMatch[1], payload, topic);
             return;
         }
 

@@ -54,6 +54,8 @@ const ADDON_OPTION_MAP = [
     // lose Measurement support with discovery off.
     { src: 'cbus_measurement_app_id', dst: 'cbus_measurement_app_id', kind: 'stringifyTruthy' },
     { src: 'cbus_clock_enabled', dst: 'cbus_clock_enabled', kind: 'boolDefined' },
+    // Clock SET is a plain MQTT write, so it must survive with discovery off.
+    { src: 'cbus_clock_set_enabled', dst: 'cbus_clock_set_enabled', kind: 'boolDefined' },
     { src: 'cbus_scene_module_enabled', dst: 'cbus_scene_module_enabled', kind: 'boolDefined' },
     // Deliberately NOT gated on 'haDiscovery': ENABLE SET|LABEL|REMOVE are
     // plain MQTT writes, so an MQTT-only install that opts in must not lose

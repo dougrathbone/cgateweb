@@ -308,6 +308,14 @@ configuration:
       Dekóduje vysílání hodin (aplikace 223) jako dva diagnostické senzory a při
       připojení požádá C-Gate o obnovení. Pouze čtení: hodiny sítě nenastavuje.
       Ve výchozím stavu vypnuto, formát stojí na málo živých záznamech.
+  cbus_clock_set_enabled:
+    name: Nastavení hodin C-Bus
+    description: >-
+      Umožní MQTT publikacím nastavit systémové hodiny C-Bus. Publikujte
+      YYYY-MM-DD na cbus/write/clock/date nebo HH:MM:SS na
+      cbus/write/clock/time. Ve výchozím stavu vypnuto, aby to nebojovalo s
+      časovým masterem PAC, Wiser nebo SHAC. Žádná synchronizace z Home
+      Assistant ani z hodin hostitele.
   cbus_scene_module_enabled:
     name: Příkazy Scene Module
     description: >-

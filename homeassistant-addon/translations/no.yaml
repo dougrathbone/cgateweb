@@ -308,6 +308,14 @@ configuration:
       Dekoder klokke-kringkastinger (app 223) som to diagnostikksensorer og ber
       C-Gate om oppdatering ved tilkobling. Kun lesing: setter aldri
       nettverksklokken. Av som standard fordi formatet hviler på få live-opptak.
+  cbus_clock_set_enabled:
+    name: Still C-Bus-klokken
+    description: >-
+      Tillater MQTT-publiseringer å stille C-Bus-systemklokken. Publiser
+      YYYY-MM-DD til cbus/write/clock/date eller HH:MM:SS til
+      cbus/write/clock/time. Av som standard slik at dette ikke kjemper mot en
+      PAC-, Wiser- eller SHAC-tidsmester. Ingen synk fra Home Assistant eller
+      vertsklokken.
   cbus_scene_module_enabled:
     name: Scene Module-kommandoer
     description: >-

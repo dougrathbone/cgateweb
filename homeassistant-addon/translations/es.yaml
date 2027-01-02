@@ -330,6 +330,13 @@ configuration:
       y pide a C-Gate un refresco al conectar. Solo lectura: nunca pone el
       reloj. Desactivado por defecto porque el formato se basa en pocas capturas
       reales.
+  cbus_clock_set_enabled:
+    name: Ajuste del reloj C-Bus
+    description: >-
+      Permite que publicaciones MQTT pongan el reloj del sistema C-Bus. Publique
+      YYYY-MM-DD en cbus/write/clock/date o HH:MM:SS en cbus/write/clock/time.
+      Desactivado por defecto para no interferir con un maestro de hora PAC,
+      Wiser o SHAC. No sincroniza desde Home Assistant ni el reloj del host.
   cbus_scene_module_enabled:
     name: Comandos del Scene Module
     description: >-

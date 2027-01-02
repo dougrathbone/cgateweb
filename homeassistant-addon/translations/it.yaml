@@ -330,6 +330,14 @@ configuration:
       diagnostici e chiede a C-Gate un refresh all'avvio. Sola lettura: non
       imposta l'orologio. Disattivo di default perché il formato poggia su poche
       catture live.
+  cbus_clock_set_enabled:
+    name: Impostazione orologio C-Bus
+    description: >-
+      Consente alle pubblicazioni MQTT di impostare l'orologio di sistema C-Bus.
+      Pubblicare YYYY-MM-DD su cbus/write/clock/date o HH:MM:SS su
+      cbus/write/clock/time. Disattivo di default per non contrastare un master
+      orario PAC, Wiser o SHAC. Nessuna sync da Home Assistant o dall'orologio
+      host.
   cbus_scene_module_enabled:
     name: Comandi Scene Module
     description: >-

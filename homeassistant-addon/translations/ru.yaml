@@ -323,6 +323,13 @@ configuration:
       датчика и запрашивает обновление у C-Gate при подключении. Только чтение:
       часы сети не задаются. По умолчанию выкл., формат подтверждён немногими
       живыми захватами.
+  cbus_clock_set_enabled:
+    name: Установка часов C-Bus
+    description: >-
+      Разрешает MQTT-публикациям устанавливать системные часы C-Bus. Публикуйте
+      YYYY-MM-DD в cbus/write/clock/date или HH:MM:SS в cbus/write/clock/time.
+      По умолчанию выкл., чтобы не спорить с мастером времени PAC, Wiser или
+      SHAC. Нет синхронизации с Home Assistant или часами хоста.
   cbus_scene_module_enabled:
     name: Команды Scene Module
     description: >-
