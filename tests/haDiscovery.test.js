@@ -3228,8 +3228,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
 
         d._publishDiscoveryFromTree('254', UNIT_TREE);
 
-        expect(payloadFor(publish, 'light', 1).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 1).command_topic)
             .toBe('cbus/write/254/56/1/ramp');
+        expect(payloadFor(publish, 'light', 1).schema).toBe('json');
     });
 
     it('publishes a relay-driven group as a light with no brightness fields', () => {
@@ -3268,8 +3269,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
 
         d._publishDiscoveryFromTree('254', UNIT_TREE);
 
-        expect(payloadFor(publish, 'light', 5).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 5).command_topic)
             .toBe('cbus/write/254/56/5/ramp');
+        expect(payloadFor(publish, 'light', 5).schema).toBe('json');
     });
 
     it('logs unrecognised unit types once per run so they can be reported', () => {
@@ -3326,8 +3328,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
 
         d._publishDiscoveryFromTree('254', UNIT_TREE);
 
-        expect(payloadFor(publish, 'light', 2).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 2).command_topic)
             .toBe('cbus/write/254/56/2/ramp');
+        expect(payloadFor(publish, 'light', 2).schema).toBe('json');
         expect(payloadFor(publish, 'binary_sensor', 3)).toBeNull();
     });
 
@@ -3412,8 +3415,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
         expect(payloadFor(publish, 'cover', 4)).toBeNull();
         expect(payloadFor(publish, 'light', 4)).not.toBeNull();
         expect(payloadFor(publish, 'binary_sensor', 3)).toBeNull();
-        expect(payloadFor(publish, 'light', 3).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 3).command_topic)
             .toBe('cbus/write/254/56/3/ramp');
+        expect(payloadFor(publish, 'light', 3).schema).toBe('json');
     });
 
     it('lets the cover-name heuristic beat unit-type classification', () => {
@@ -3521,8 +3525,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
 
         expect(warnSpy.mock.calls.some(c => /unknown resolved type/i.test(String(c[0])))).toBe(true);
         warnSpy.mockRestore();
-        expect(payloadFor(publish, 'light', 1).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 1).command_topic)
             .toBe('cbus/write/254/56/1/ramp');
+        expect(payloadFor(publish, 'light', 1).schema).toBe('json');
         expect(payloadFor(publish, 'binary_sensor', 1)).toBeNull();
         // No retraction of the light config either.
         expect(publish.mock.calls.some(
@@ -3540,8 +3545,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
         d._publishDiscoveryFromTree('254', UNIT_TREE);
 
         warnSpy.mockRestore();
-        expect(payloadFor(publish, 'light', 1).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 1).command_topic)
             .toBe('cbus/write/254/56/1/ramp');
+        expect(payloadFor(publish, 'light', 1).schema).toBe('json');
     });
 
     it('keeps a load with a blank unit type switchable rather than making it a binary sensor', () => {
@@ -3621,8 +3627,9 @@ describe('HaDiscovery — entity type from the driving unit (issues #38, #37)', 
             { retain: true, qos: 0 }
         );
         // The light itself is untouched.
-        expect(payloadFor(publish, 'light', 1).brightness_command_topic)
+        expect(payloadFor(publish, 'light', 1).command_topic)
             .toBe('cbus/write/254/56/1/ramp');
+        expect(payloadFor(publish, 'light', 1).schema).toBe('json');
     });
 
     it('touches no binary_sensor topic at all when the feature is off', () => {

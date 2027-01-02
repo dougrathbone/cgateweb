@@ -6,7 +6,7 @@ const {
     MQTT_TOPIC_PREFIX_READ,
     MQTT_TOPIC_PREFIX_WRITE,
     MQTT_TOPIC_SUFFIX_STATE,
-    MQTT_TOPIC_SUFFIX_LEVEL,
+    MQTT_TOPIC_SUFFIX_JSON,
     MQTT_TOPIC_SUFFIX_POSITION,
     MQTT_TOPIC_SUFFIX_TILT,
     MQTT_TOPIC_SUFFIX_EVENT,
@@ -155,16 +155,17 @@ class _HaDiscoveryPublishersLighting {
             component: HA_COMPONENT_LIGHT,
             fallbackLabel: `CBus Light ${networkId}/${appId}/${groupId}`,
             fields: ({ read, write }) => ({
-                state_topic: `${read}/${MQTT_TOPIC_SUFFIX_STATE}`,
+                // Default MQTT lights cannot carry light.turn_on transition.
+                // JSON schema is what makes HA publish transition, which the
+                // ramp handler maps onto the existing timed C-Gate RAMP.
+                schema: 'json',
                 command_topic: `${write}/${MQTT_CMD_TYPE_RAMP}`,
-                brightness_state_topic: `${read}/${MQTT_TOPIC_SUFFIX_LEVEL}`,
-                brightness_command_topic: `${write}/${MQTT_CMD_TYPE_RAMP}`,
+                state_topic: `${read}/${MQTT_TOPIC_SUFFIX_JSON}`,
+                brightness: true,
                 brightness_scale: 100,
-                on_command_type: 'brightness',
-                payload_on: MQTT_STATE_ON,
-                payload_off: MQTT_STATE_OFF,
-                state_value_template: '{{ value }}',
-                brightness_value_template: '{{ value }}'
+                supported_color_modes: ['brightness'],
+                flash: false,
+                transition: true
             })
         });
 

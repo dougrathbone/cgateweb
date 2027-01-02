@@ -184,6 +184,8 @@ MQTT commands are translated to C-Gate commands:
 | `cbus/write/254/56/4/switch` | `OFF` | `OFF //Project/254/56/4` |
 | `cbus/write/254/56/4/ramp` | `50` | `RAMP //Project/254/56/4 128` |
 | `cbus/write/254/56/4/ramp` | `75,2s` | `RAMP //Project/254/56/4 191 2s` |
+| `cbus/write/254/56/4/ramp` | `{"state":"ON","brightness":75,"transition":2}` | `RAMP //Project/254/56/4 191 2s` |
+| `cbus/write/254/56/4/ramp` | `{"state":"OFF","transition":2}` | `RAMP //Project/254/56/4 0 2s` |
 | `cbus/write/254/203/1/position` | `50` | `RAMP //Project/254/203/1 128` |
 | `cbus/write/254/203/1/stop` | `STOP` | `TERMINATERAMP //Project/254/203/1` |
 | `cbus/write/254/202/18/trigger` | `2` | `TRIGGER EVENT //Project/254/202/18 2` |
