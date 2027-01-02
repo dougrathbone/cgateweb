@@ -11,6 +11,13 @@ If this add-on saves you time, you can [buy me a coffee](https://buymeacoffee.co
 
 Releases before 1.22.0 are in the [changelog archive](https://github.com/dougrathbone/cgateweb/blob/master/homeassistant-addon/CHANGELOG-archive.md).
 
+## [1.41.5](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.5) - 2027-01-02
+
+### Security
+
+- **TLS to an IP MQTT broker through a SOCKS proxy now checks that broker certificate instead of localhost.**
+- **WebSocket MQTT connections now close several denial-of-service issues in the bundled library.**
+
 ## [1.41.4](https://github.com/dougrathbone/cgateweb/releases/tag/v1.41.4) - 2026-12-28
 
 ### Fixed
