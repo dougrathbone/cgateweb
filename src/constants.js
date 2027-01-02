@@ -66,6 +66,7 @@ const MQTT_TOPIC_PREFIX_READ = `${MQTT_TOPIC_PREFIX_CBUS}/read`;
 const MQTT_TOPIC_PREFIX_WRITE = `${MQTT_TOPIC_PREFIX_CBUS}/write`;
 const MQTT_TOPIC_SUFFIX_STATE = 'state';
 const MQTT_TOPIC_SUFFIX_LEVEL = 'level';
+const MQTT_TOPIC_SUFFIX_JSON = 'json';           // HA MQTT JSON light state
 const MQTT_TOPIC_SUFFIX_POSITION = 'position';  // Cover position (0-100%)
 const MQTT_TOPIC_SUFFIX_TILT = 'tilt';          // Cover tilt angle (0-100%)
 const MQTT_TOPIC_SUFFIX_EVENT = 'event';        // Trigger group event
@@ -290,6 +291,7 @@ module.exports = {
     MQTT_TOPIC_PREFIX_WRITE,
     MQTT_TOPIC_SUFFIX_STATE,
     MQTT_TOPIC_SUFFIX_LEVEL,
+    MQTT_TOPIC_SUFFIX_JSON,
     MQTT_TOPIC_SUFFIX_POSITION,
     MQTT_TOPIC_SUFFIX_TILT,
     MQTT_TOPIC_SUFFIX_EVENT,

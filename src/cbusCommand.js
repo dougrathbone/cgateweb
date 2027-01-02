@@ -32,6 +32,30 @@ const { isCbusAddressComponentInRange, redactMqttPayload } = require('./utils');
 
 const logger = createLogger({ component: 'CBusCommand' });
 
+// HA transition is seconds. Cap at a day so a hostile payload cannot emit an
+// unbounded C-Gate time token, and reject anything that would not match the
+// existing MQTT ramp-time pattern.
+const HA_TRANSITION_MAX_SECONDS = 86400;
+const RAMP_TIME_PATTERN = /^\d+(\.\d+)?s$/;
+
+/**
+ * @param {number} seconds
+ * @returns {string|null} C-Gate ramp time such as "2s" or "2.5s", or null
+ */
+function formatHaTransitionSeconds(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > HA_TRANSITION_MAX_SECONDS) {
+        return null;
+    }
+    if (seconds === 0) return null;
+    const millis = Math.round(seconds * 1000);
+    if (millis <= 0) return null;
+    const text = millis % 1000 === 0
+        ? String(millis / 1000)
+        : (millis / 1000).toFixed(3).replace(/\.?0+$/, '');
+    const rampTime = `${text}s`;
+    return RAMP_TIME_PATTERN.test(rampTime) ? rampTime : null;
+}
+
 // Command types accepted on cbus/write topics, hoisted so validating an
 // inbound message doesn't allocate the list each time.
 const VALID_COMMAND_TYPES = new Set([
@@ -92,6 +116,9 @@ class CBusCommand {
         this._commandType = null;
         this._level = null;
         this._rampTime = null;
+        this._haJsonLight = false;
+        this._haJsonState = null;
+        this._haJsonHasBrightness = false;
         this._logger = logger;
 
         if (this._topic) {
@@ -239,6 +266,14 @@ class CBusCommand {
     }
 
     _parseRampPayload() {
+        // Home Assistant MQTT JSON lights publish a single object that can
+        // carry brightness and transition. Legacy MQTT users still send
+        // "75" or "75,2s" on the same ramp topic.
+        if (this._payload.startsWith('{')) {
+            this._parseHaJsonLightPayload();
+            return;
+        }
+
         const upperPayload = this._payload.toUpperCase();
         
         if (upperPayload === MQTT_STATE_ON) {
@@ -253,6 +288,64 @@ class CBusCommand {
             // Try to parse as percentage or level with optional ramp time
             this._parseRampLevelAndTime();
         }
+    }
+
+    /**
+     * Parse a Home Assistant MQTT JSON light command.
+     * Brightness is on the discovery scale of 0-100, matching existing MQTT
+     * ramp percentages. Transition is seconds and becomes a C-Gate ramp time.
+     * @private
+     */
+    _parseHaJsonLightPayload() {
+        let parsed;
+        try {
+            parsed = JSON.parse(this._payload);
+        } catch {
+            this._isValid = false;
+            return;
+        }
+
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            this._isValid = false;
+            return;
+        }
+
+        const state = typeof parsed.state === 'string' ? parsed.state.toUpperCase() : null;
+        if (state !== MQTT_STATE_ON && state !== MQTT_STATE_OFF) {
+            this._isValid = false;
+            return;
+        }
+
+        if (parsed.transition !== undefined && parsed.transition !== null) {
+            const seconds = Number(parsed.transition);
+            const rampTime = formatHaTransitionSeconds(seconds);
+            if (seconds !== 0 && !rampTime) {
+                this._isValid = false;
+                return;
+            }
+            this._rampTime = rampTime;
+        }
+
+        this._haJsonLight = true;
+        this._haJsonState = state;
+
+        const hasBrightness = Object.prototype.hasOwnProperty.call(parsed, 'brightness')
+            && parsed.brightness !== null
+            && parsed.brightness !== undefined;
+        if (hasBrightness) {
+            const brightnessValue = Number(parsed.brightness);
+            if (!Number.isFinite(brightnessValue)) {
+                this._isValid = false;
+                return;
+            }
+            const clampedLevel = Math.max(0, Math.min(100, brightnessValue));
+            this._level = Math.round((clampedLevel / 100) * CGATE_LEVEL_MAX);
+            this._haJsonHasBrightness = true;
+            return;
+        }
+
+        this._haJsonHasBrightness = false;
+        this._level = state === MQTT_STATE_ON ? CGATE_LEVEL_MAX : CGATE_LEVEL_MIN;
     }
 
     _parseRampLevelAndTime() {
@@ -409,6 +502,18 @@ class CBusCommand {
 
     getRampTime() {
         return this._rampTime;
+    }
+
+    isHaJsonLight() {
+        return this._haJsonLight === true;
+    }
+
+    getHaJsonState() {
+        return this._haJsonState;
+    }
+
+    haJsonHasBrightness() {
+        return this._haJsonHasBrightness === true;
     }
 
     getTopic() {

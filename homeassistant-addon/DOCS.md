@@ -629,11 +629,12 @@ The add-on publishes and subscribes to MQTT topics in the following format:
 ### State Topics (Published by add-on)
 - `cbus/read/{network}/{app}/{group}/state` - ON/OFF state
 - `cbus/read/{network}/{app}/{group}/level` - Brightness level (0-100)
+- `cbus/read/{network}/{app}/{group}/json` - Home Assistant JSON light state (`{"state":"ON","brightness":50}`). MQTT-only clients can keep using `state` and `level`.
 - `cbus/read/{network}/{app}/{group}/source_unit` - The C-Bus unit that originated the last event for this group (omitted when the event has no source, e.g. sync updates)
 
 ### Command Topics (Subscribed by add-on)
 - `cbus/write/{network}/{app}/{group}/switch` - ON/OFF commands
-- `cbus/write/{network}/{app}/{group}/ramp` - Brightness commands (0-100)
+- `cbus/write/{network}/{app}/{group}/ramp` - Brightness commands (0-100), including timed ramps such as `75,2s`. Home Assistant dimmable lights use this topic; `light.turn_on` / `light.turn_off` `transition` is sent as a timed C-Gate ramp.
 
 ### Discovery Topics (Published by add-on)
 - `homeassistant/light/cgateweb_{network}_{app}_{group}/config` - Light discovery

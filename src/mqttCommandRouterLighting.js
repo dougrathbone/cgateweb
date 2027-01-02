@@ -6,6 +6,7 @@ const {
     MQTT_RETAINED_STATE_OPTIONS,
     MQTT_TOPIC_SUFFIX_LEVEL,
     MQTT_TOPIC_SUFFIX_STATE,
+    MQTT_TOPIC_SUFFIX_JSON,
     MQTT_STATE_ON,
     MQTT_STATE_OFF,
     MQTT_COMMAND_STOP,
@@ -40,6 +41,9 @@ class _MqttCommandRouterLighting {
 
     /** @type {Object} */
     settings;
+
+    /** @type {boolean} */
+    haDiscoveryEnabled;
 
     /** @type {{ cancelRelativeLevelOperation: Function, setupRelativeLevelOperation: Function, startRelativeLevelTimeout: Function, failRelativeLevelOperation: Function, getLevel: Function }|null} */
     deviceStateManager;
@@ -118,6 +122,11 @@ class _MqttCommandRouterLighting {
             return;
         }
 
+        if (typeof command.isHaJsonLight === 'function' && command.isHaJsonLight()) {
+            this._handleHaJsonLight(command);
+            return;
+        }
+
         const cbusPath = this._buildCGatePath(command);
         const rampAction = payload.toUpperCase();
         const levelAddress = `${command.getNetwork()}/${command.getApplication()}/${command.getGroup()}`;
@@ -146,6 +155,66 @@ class _MqttCommandRouterLighting {
             default:
                 this._handleAbsoluteLevel(command, cbusPath, payload);
         }
+    }
+
+    /**
+     * Home Assistant JSON light commands on the ramp topic.
+     * No transition keeps today's instant ON/OFF/level behaviour. A positive
+     * transition becomes the existing timed C-Gate RAMP.
+     * @param {import('./cbusCommand')} command
+     * @private
+     */
+    _handleHaJsonLight(command) {
+        const cbusPath = this._buildCGatePath(command);
+        const rampTime = command.getRampTime();
+        const state = command.getHaJsonState();
+        const network = command.getNetwork();
+        const application = command.getApplication();
+        const group = command.getGroup();
+
+        if (!rampTime && state === MQTT_STATE_OFF) {
+            this._queueCommand(`${CGATE_CMD_OFF} ${cbusPath}${NEWLINE}`);
+            this._publishOptimisticLightState(network, application, group, {
+                state: MQTT_STATE_OFF,
+                levelPercent: 0
+            });
+            return;
+        }
+
+        if (!rampTime && state === MQTT_STATE_ON && !command.haJsonHasBrightness()) {
+            this._queueCommand(`${CGATE_CMD_ON} ${cbusPath}${NEWLINE}`);
+            this._publishOptimisticLightState(network, application, group, {
+                state: MQTT_STATE_ON,
+                levelPercent: 100
+            });
+            return;
+        }
+
+        let level = command.getLevel();
+        if (state === MQTT_STATE_ON && !command.haJsonHasBrightness()) {
+            const known = this.deviceStateManager
+                ? this.deviceStateManager.getLevel(network, application, group)
+                : undefined;
+            level = Number.isInteger(known) && known > 0 ? known : CGATE_LEVEL_MAX;
+        }
+        if (state === MQTT_STATE_OFF) {
+            level = CGATE_LEVEL_MIN;
+        }
+
+        if (typeof level !== 'number') {
+            this.logger.warn(`Invalid payload for ramp command: ${redactMqttPayload(command.getPayload())}`);
+            return;
+        }
+
+        let cgateCommand = `${CGATE_CMD_RAMP} ${cbusPath} ${level}`;
+        if (rampTime) {
+            cgateCommand += ` ${rampTime}`;
+        }
+        this._queueCommand(cgateCommand + NEWLINE);
+        this._publishOptimisticLightState(network, application, group, {
+            state: level > 0 ? MQTT_STATE_ON : MQTT_STATE_OFF,
+            levelPercent: Math.round(level / CGATE_LEVEL_MAX * 100)
+        });
     }
 
     /**
@@ -254,6 +323,13 @@ class _MqttCommandRouterLighting {
         }
         if (levelPercent !== undefined && levelPercent !== null) {
             this.mqttClient.publish(`${base}/${MQTT_TOPIC_SUFFIX_LEVEL}`, String(levelPercent), opts);
+        }
+        if (this.haDiscoveryEnabled && state && levelPercent !== undefined && levelPercent !== null) {
+            this.mqttClient.publish(
+                `${base}/${MQTT_TOPIC_SUFFIX_JSON}`,
+                JSON.stringify({ state, brightness: Number(levelPercent) }),
+                opts
+            );
         }
     }
 }

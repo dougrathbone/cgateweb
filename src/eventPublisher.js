@@ -7,6 +7,7 @@ const {
     MQTT_TOPIC_PREFIX_READ,
     MQTT_TOPIC_SUFFIX_STATE,
     MQTT_TOPIC_SUFFIX_LEVEL,
+    MQTT_TOPIC_SUFFIX_JSON,
     MQTT_TOPIC_SUFFIX_POSITION,
     MQTT_TOPIC_SUFFIX_TILT,
     MQTT_TOPIC_SUFFIX_EVENT,
@@ -106,6 +107,9 @@ const EVENT_KIND_HANDLERS = {
         // those retained values. The selector lives on action_selector.
         ep._publishIfNeeded(ctx.topics.level, '', MQTT_RETAINED_STATE_OPTIONS);
         ep._publishIfNeeded(ctx.topics.state, '', MQTT_RETAINED_STATE_OPTIONS);
+        if (ctx.topics.json) {
+            ep._publishIfNeeded(ctx.topics.json, '', MQTT_RETAINED_STATE_OPTIONS);
+        }
     },
 
     hvac(ep, ctx) {
@@ -162,6 +166,14 @@ const EVENT_KIND_HANDLERS = {
                     ctx.topics.position,
                     ctx.levelPercent.toString(),
                     ep.mqttOptions
+                );
+            } else {
+                ep._publishHaJsonLightState(
+                    ctx.network,
+                    ctx.application,
+                    ctx.group,
+                    ctx.state,
+                    ctx.levelPercent
                 );
             }
         }
@@ -544,6 +556,28 @@ class EventPublisher {
 
         this._publishIfNeeded(topics.state, state, this.mqttOptions);
         this._publishIfNeeded(topics.level, levelPercent.toString(), this.mqttOptions);
+        this._publishHaJsonLightState(network, application, group, state, levelPercent);
+    }
+
+    /**
+     * HA MQTT JSON lights subscribe to a single JSON state topic. MQTT-only
+     * readers keep using the existing state and level topics.
+     * @param {string} network
+     * @param {string} application
+     * @param {string} group
+     * @param {string} state
+     * @param {number} levelPercent
+     * @private
+     */
+    _publishHaJsonLightState(network, application, group, state, levelPercent) {
+        if (this.settings.ha_discovery_enabled !== true) return;
+        if (application === this.settings.ha_discovery_cover_app_id) return;
+        if (this._isTypeOverride(network, application, group, 'cover')) return;
+        this._publishIfNeeded(
+            `${MQTT_TOPIC_PREFIX_READ}/${network}/${application}/${group}/${MQTT_TOPIC_SUFFIX_JSON}`,
+            JSON.stringify({ state, brightness: Number(levelPercent) }),
+            this.mqttOptions
+        );
     }
 
     /**
@@ -743,6 +777,7 @@ class EventPublisher {
         const topics = {
             state: `${topicBase}/${MQTT_TOPIC_SUFFIX_STATE}`,
             level: `${topicBase}/${MQTT_TOPIC_SUFFIX_LEVEL}`,
+            json: `${topicBase}/${MQTT_TOPIC_SUFFIX_JSON}`,
             position: `${topicBase}/${MQTT_TOPIC_SUFFIX_POSITION}`,
             event: `${topicBase}/${MQTT_TOPIC_SUFFIX_EVENT}`,
             actionSelector: `${topicBase}/${MQTT_TOPIC_SUFFIX_ACTION_SELECTOR}`
