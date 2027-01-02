@@ -21,6 +21,7 @@ const LabelLoader = require('./labelLoader');
 const WebServer = require('./webServer');
 const HaBridgeDiagnostics = require('./haBridgeDiagnostics');
 const StaleDeviceDetector = require('./staleDeviceDetector');
+const { UnitOnlineStatusMonitor } = require('./unitOnlineStatusMonitor');
 const { NetworkInterfaceMonitor } = require('./networkInterfaceMonitor');
 const { AirconControlRegistry } = require('./airconControlRegistry');
 const CniNotificationManager = require('./cniNotificationManager');
@@ -102,6 +103,15 @@ class _CgateWebBridgeBuild {
 
     /** @type {*} */
     networkInterfaceMonitor;
+
+    /** @type {*} */
+    commandResponseProcessor;
+
+    /** @type {*} */
+    unitOnlineStatusMonitor;
+
+    /** @type {*} */
+    haDiscovery;
 
     /** @type {*} */
     _mqttOptions;
@@ -355,6 +365,7 @@ class _CgateWebBridgeBuild {
         this.commandResponseProcessor = new CommandResponseProcessor({
             eventPublisher: this.eventPublisher,
             haDiscovery: null, // Will be set after haDiscovery is initialized
+            unitOnlineStatusMonitor: null, // Set after the monitor is constructed
             onObjectStatus: (event) => this.deviceStateManager.updateLevelFromEvent(event),
             onNetworkState: (networkId, reading) => this._handleNetworkInterfaceReading(networkId, reading),
             onNetworkSyncComplete: (networkId) => this._handleNetworkSyncComplete(networkId),
@@ -418,6 +429,17 @@ class _CgateWebBridgeBuild {
             labelLoader: this.labelLoader,
             logger: this.logger
         });
+        this.unitOnlineStatusMonitor = new UnitOnlineStatusMonitor({
+            settings: this.settings,
+            mqttClient: { publish: (topic, payload, opts) => this.mqttManager.publish(topic, payload, opts) },
+            sendCommand: (command) => this.cgateCommandQueue.add(command, { priority: 'bulk' }),
+            getNetworkIds: () => (this.initializationService
+                ? this.initializationService._resolveMonitorNetworkIds()
+                : []),
+            isDiscoveryTreeBusy: () => Boolean(this.haDiscovery && this.haDiscovery.hasTreeInFlight()),
+            logger: this.logger
+        });
+        this.commandResponseProcessor.unitOnlineStatusMonitor = this.unitOnlineStatusMonitor;
     }
 
     /**

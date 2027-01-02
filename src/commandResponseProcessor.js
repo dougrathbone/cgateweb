@@ -43,6 +43,7 @@ class CommandResponseProcessor {
      * @param {Object} options - Configuration options
      * @param {Object} options.eventPublisher - EventPublisher instance for publishing events
      * @param {Object} options.haDiscovery - HaDiscovery instance for handling tree responses
+     * @param {Object} [options.unitOnlineStatusMonitor] - Claims 343/347/344 while a TREEXMLDETAIL poll is in flight
      * @param {Function} options.onObjectStatus - Callback for object status events
      * @param {Function} [options.onCommandError] - Callback for C-Gate command error responses
      * @param {Function} [options.onNetworkState] - Callback for network-level interface/state readings: (networkId, reading) => void
@@ -55,9 +56,10 @@ class CommandResponseProcessor {
      * @param {number} [options.sessionEventCoalesceMs] - Window in which a repeated C-Gate session opened/closed notice is logged once
      * @param {Object} [options.logger] - Logger instance (optional)
      */
-    constructor({ eventPublisher, haDiscovery, onObjectStatus, onCommandError, onNetworkState, onNetworkSyncComplete, onNetworkCreated, getNetworkInterfaceState, onGreeting, maxPendingTreeMessages, errorRepeatWindowMs, sessionEventCoalesceMs, logger }) {
+    constructor({ eventPublisher, haDiscovery, unitOnlineStatusMonitor, onObjectStatus, onCommandError, onNetworkState, onNetworkSyncComplete, onNetworkCreated, getNetworkInterfaceState, onGreeting, maxPendingTreeMessages, errorRepeatWindowMs, sessionEventCoalesceMs, logger }) {
         this.eventPublisher = eventPublisher;
         this._haDiscovery = haDiscovery || null;
+        this.unitOnlineStatusMonitor = unitOnlineStatusMonitor || null;
         this._pendingTreeMessages = [];
         const pendingCap = Number(maxPendingTreeMessages);
         this._maxPendingTreeMessages = Number.isFinite(pendingCap) && pendingCap > 0
@@ -227,25 +229,13 @@ class CommandResponseProcessor {
                 this._processCommandObjectStatus(statusData);
                 break;
             case CGATE_RESPONSE_TREE_START:
-                if (this._haDiscovery) {
-                    this._haDiscovery.handleTreeStart(statusData);
-                } else {
-                    this._bufferTreeMessage(CGATE_RESPONSE_TREE_START, statusData);
-                }
+                this._dispatchTreeResponse(CGATE_RESPONSE_TREE_START, statusData);
                 break;
             case CGATE_RESPONSE_TREE_DATA:
-                if (this._haDiscovery) {
-                    this._haDiscovery.handleTreeData(statusData);
-                } else {
-                    this._bufferTreeMessage(CGATE_RESPONSE_TREE_DATA, statusData);
-                }
+                this._dispatchTreeResponse(CGATE_RESPONSE_TREE_DATA, statusData);
                 break;
             case CGATE_RESPONSE_TREE_END:
-                if (this._haDiscovery) {
-                    this._haDiscovery.handleTreeEnd(statusData);
-                } else {
-                    this._bufferTreeMessage(CGATE_RESPONSE_TREE_END, statusData);
-                }
+                this._dispatchTreeResponse(CGATE_RESPONSE_TREE_END, statusData);
                 break;
             case CGATE_RESPONSE_SYSTEM_EVENT:
                 this._processSystemEvent(statusData);
@@ -524,6 +514,31 @@ class CommandResponseProcessor {
             if (now - entry.loggedAt >= this._errorRepeatWindowMs) this._errorRepeats.delete(key);
         }
         if (this._errorRepeats.size > MAX_TRACKED_ERROR_REPEATS) this._errorRepeats.clear();
+    }
+
+    /**
+     * Route a 343/347/344 tree fragment. TREEXMLDETAIL uses the same codes as
+     * TREEXML, so a unit OnlineStatus poll claims the stream while it is in
+     * flight and HA Discovery must not consume those fragments.
+     * @param {string} code
+     * @param {string} statusData
+     * @private
+     */
+    _dispatchTreeResponse(code, statusData) {
+        const monitor = this.unitOnlineStatusMonitor;
+        if (monitor && typeof monitor.claimsTreeResponses === 'function' && monitor.claimsTreeResponses()) {
+            if (code === CGATE_RESPONSE_TREE_START) monitor.handleTreeStart(statusData);
+            else if (code === CGATE_RESPONSE_TREE_DATA) monitor.handleTreeData(statusData);
+            else if (code === CGATE_RESPONSE_TREE_END) monitor.handleTreeEnd(statusData);
+            return;
+        }
+        if (this._haDiscovery) {
+            if (code === CGATE_RESPONSE_TREE_START) this._haDiscovery.handleTreeStart(statusData);
+            else if (code === CGATE_RESPONSE_TREE_DATA) this._haDiscovery.handleTreeData(statusData);
+            else if (code === CGATE_RESPONSE_TREE_END) this._haDiscovery.handleTreeEnd(statusData);
+            return;
+        }
+        this._bufferTreeMessage(code, statusData);
     }
 
     /**

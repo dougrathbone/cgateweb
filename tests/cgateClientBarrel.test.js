@@ -147,6 +147,7 @@ describe('cgate-client public surface', () => {
         'CGATE_CMD_TERMINATERAMP',
         'CGATE_CMD_GET',
         'CGATE_CMD_TREEXML',
+        'CGATE_CMD_TREEXMLDETAIL',
         'CGATE_CMD_EVENT_MODE_L6',
         'CGATE_CMD_LOGIN',
         'CGATE_PARAM_LEVEL',

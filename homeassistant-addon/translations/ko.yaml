@@ -254,6 +254,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: 진단 간격 (초)
     description: "Bridge 진단 상태가 새로 고침되는 빈도. 기본값: 60."
+  ha_unit_online_status_enabled:
+    name: 유닛 OnlineStatus 활성화
+    description: >-
+      C-Gate TREEXMLDETAIL을 폴링하고 OnlineStatus로 C-Bus 유닛마다 연결 binary_sensor를
+      게시합니다. 기본값은 꺼짐입니다.
+  ha_unit_online_status_interval_sec:
+    name: 유닛 OnlineStatus 간격 (초)
+    description: "유닛 OnlineStatus가 새로 고침되는 빈도. 기본값: 60."
   cni_offline_notification:
     name: CNI 오프라인 알림
     description: >-

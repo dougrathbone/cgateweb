@@ -73,6 +73,8 @@ const ADDON_OPTION_MAP = [
 
     { src: 'ha_bridge_diagnostics_enabled', dst: 'ha_bridge_diagnostics_enabled', kind: 'boolDefined' },
     { src: 'ha_bridge_diagnostics_interval_sec', dst: 'ha_bridge_diagnostics_interval_sec', kind: 'copyDefined' },
+    { src: 'ha_unit_online_status_enabled', dst: 'ha_unit_online_status_enabled', kind: 'boolDefined' },
+    { src: 'ha_unit_online_status_interval_sec', dst: 'ha_unit_online_status_interval_sec', kind: 'copyDefined' },
     { src: 'stale_device_detection_enabled', dst: 'stale_device_detection_enabled', kind: 'boolDefined' },
     { src: 'stale_device_threshold_hours', dst: 'stale_device_threshold_hours', kind: 'copyDefined' },
     { src: 'stale_device_check_interval_sec', dst: 'stale_device_check_interval_sec', kind: 'copyDefined' },

@@ -223,6 +223,10 @@ schema:
   ha_bridge_diagnostics_enabled: "bool?"
   ha_bridge_diagnostics_interval_sec: "int(10,3600)?"
 
+  # ── Unit OnlineStatus Diagnostics ──
+  ha_unit_online_status_enabled: "bool?"
+  ha_unit_online_status_interval_sec: "int(30,3600)?"
+
   # ── Stale Device Detection ──
   stale_device_detection_enabled: "bool?"
   stale_device_threshold_hours: "int(1,720)?"

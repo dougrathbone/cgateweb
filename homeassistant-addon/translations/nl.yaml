@@ -347,6 +347,14 @@ configuration:
   ha_bridge_diagnostics_interval_sec:
     name: Diagnostiekinterval (seconden)
     description: "Hoe vaak bridge-diagnostiekstatussen worden vernieuwd. Standaard: 60."
+  ha_unit_online_status_enabled:
+    name: Unit OnlineStatus inschakelen
+    description: >-
+      C-Gate TREEXMLDETAIL pollen en per C-Bus-unit een connectivity binaire
+      sensor publiceren vanuit OnlineStatus. Standaard uit.
+  ha_unit_online_status_interval_sec:
+    name: Unit OnlineStatus-interval (seconden)
+    description: "Hoe vaak de unit OnlineStatus wordt vernieuwd. Standaard: 60."
   cni_offline_notification:
     name: CNI-offline melding
     description: >-

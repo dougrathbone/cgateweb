@@ -137,6 +137,21 @@ describe('HaDiscovery', () => {
             expect(mockSendCommandFn).toHaveBeenCalledTimes(1);
         });
 
+        it('defers TREEXML while a unit OnlineStatus poll owns the tree channel', () => {
+            jest.useFakeTimers();
+            try {
+                haDiscovery.isTreeChannelBusy = () => true;
+                haDiscovery.queueTreeRequest('254');
+                expect(mockSendCommandFn).not.toHaveBeenCalled();
+
+                haDiscovery.isTreeChannelBusy = () => false;
+                jest.advanceTimersByTime(haDiscovery._treeRetryInitialDelayMs);
+                expect(mockSendCommandFn).toHaveBeenCalledWith(`${CGATE_CMD_TREEXML} //TESTPROJECT/254${NEWLINE}`);
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
         it('project-qualifies the TREEXML address so newer C-Gate (3.7.1) accepts it (#23)', () => {
             // C-Gate 3.7.1 rejects a bare network number ("TREEXML 254" -> 401 Bad
             // object or device ID) and requires the project-qualified form

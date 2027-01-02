@@ -174,6 +174,7 @@ describe('CgateWebBridge', () => {
                 // Clear queues first to stop async operations
                 bridge.cgateCommandQueue?.clear?.();
                 bridge.haBridgeDiagnostics?.stop?.();
+                bridge.unitOnlineStatusMonitor?.stop?.();
                 // Cancel debounced post-sync / state-resync work before any
                 // useRealTimers() leftover from a test can fire against a
                 // stub haDiscovery missing syncUnlistedGroupDiscovery.
@@ -1977,6 +1978,7 @@ describe('CgateWebBridge', () => {
         it('republishes diagnostics and stale-device discovery configs on broker reconnect', () => {
             const diagnosticsSpy = jest.spyOn(bridge.haBridgeDiagnostics, 'republishDiscovery');
             const staleSpy = jest.spyOn(bridge.staleDeviceDetector, 'republishDiscovery');
+            const unitSpy = jest.spyOn(bridge.unitOnlineStatusMonitor, 'republishDiscovery');
             const resyncSpy = jest.spyOn(bridge.stateResyncCoordinator, 'requestResync');
 
             bridge.mqttManager.emit('reconnect');
@@ -1984,9 +1986,11 @@ describe('CgateWebBridge', () => {
             expect(resyncSpy).toHaveBeenCalledWith('mqtt-reconnect');
             expect(diagnosticsSpy).toHaveBeenCalled();
             expect(staleSpy).toHaveBeenCalled();
+            expect(unitSpy).toHaveBeenCalled();
 
             diagnosticsSpy.mockRestore();
             staleSpy.mockRestore();
+            unitSpy.mockRestore();
             resyncSpy.mockRestore();
         });
     });

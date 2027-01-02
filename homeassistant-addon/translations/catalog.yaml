@@ -4873,6 +4873,131 @@ configuration:
         Jak často se aktualizují diagnostické stavy bridge. Výchozí: 60.
       uk: >-
         Як часто оновлюються діагностичні стани bridge. За замовчуванням: 60.
+  ha_unit_online_status_enabled:
+    name:
+      en: Enable Unit OnlineStatus
+      de: Unit-OnlineStatus aktivieren
+      es: Habilitar OnlineStatus de unidades
+      fr: Activer OnlineStatus des unités
+      it: Abilita OnlineStatus delle unità
+      nl: Unit OnlineStatus inschakelen
+      pt: Ativar OnlineStatus das unidades
+      ru: Включить OnlineStatus модулей
+      zh: 启用单元 OnlineStatus
+      ja: ユニット OnlineStatus を有効化
+      ko: 유닛 OnlineStatus 활성화
+      pl: Włącz OnlineStatus jednostek
+      sv: Aktivera enheters OnlineStatus
+      no: Aktiver enheters OnlineStatus
+      da: Aktivér enheders OnlineStatus
+      cs: Povolit OnlineStatus jednotek
+      uk: Увімкнути OnlineStatus модулів
+    description:
+      en: >-
+        Poll C-Gate TREEXMLDETAIL and publish one connectivity binary sensor per
+        C-Bus unit from OnlineStatus. Off by default.
+      de: >-
+        C-Gate TREEXMLDETAIL abfragen und pro C-Bus-Einheit einen
+        Connectivity-Binärsensor aus OnlineStatus veröffentlichen. Standardmäßig aus.
+      es: >-
+        Consultar TREEXMLDETAIL de C-Gate y publicar un sensor binario de
+        conectividad por unidad C-Bus a partir de OnlineStatus. Desactivado por defecto.
+      fr: >-
+        Interroger TREEXMLDETAIL de C-Gate et publier un capteur binaire de
+        connectivité par unité C-Bus à partir d'OnlineStatus. Désactivé par défaut.
+      it: >-
+        Interrogare TREEXMLDETAIL di C-Gate e pubblicare un sensore binario di
+        connettività per ogni unità C-Bus da OnlineStatus. Disattivo di default.
+      nl: >-
+        C-Gate TREEXMLDETAIL pollen en per C-Bus-unit een connectivity
+        binaire sensor publiceren vanuit OnlineStatus. Standaard uit.
+      pt: >-
+        Consultar o TREEXMLDETAIL do C-Gate e publicar um sensor binário de
+        conectividade por unidade C-Bus a partir de OnlineStatus. Desativado por predefinição.
+      ru: >-
+        Опрашивать TREEXMLDETAIL C-Gate и публиковать по одному бинарному
+        датчику connectivity на модуль C-Bus из OnlineStatus. По умолчанию выключено.
+      zh: >-
+        轮询 C-Gate TREEXMLDETAIL，并根据 OnlineStatus 为每个 C-Bus 单元发布一个连接状态二进制传感器。默认关闭。
+      ja: >-
+        C-Gate の TREEXMLDETAIL をポーリングし、OnlineStatus から C-Bus ユニットごとに接続バイナリセンサーを公開します。デフォルトはオフです。
+      ko: >-
+        C-Gate TREEXMLDETAIL을 폴링하고 OnlineStatus로 C-Bus 유닛마다 연결 binary_sensor를 게시합니다. 기본값은 꺼짐입니다.
+      pl: >-
+        Odpytywać TREEXMLDETAIL C-Gate i publikować jeden binarny czujnik
+        connectivity na jednostkę C-Bus z OnlineStatus. Domyślnie wyłączone.
+      sv: >-
+        Fråga C-Gate TREEXMLDETAIL och publicera en connectivity-binärsensor per
+        C-Bus-enhet från OnlineStatus. Av som standard.
+      no: >-
+        Spør C-Gate TREEXMLDETAIL og publiser én connectivity-binærsensor per
+        C-Bus-enhet fra OnlineStatus. Av som standard.
+      da: >-
+        Forespørg C-Gate TREEXMLDETAIL og publicér én connectivity-binærsensor pr.
+        C-Bus-enhed ud fra OnlineStatus. Slået fra som standard.
+      cs: >-
+        Dotazovat C-Gate TREEXMLDETAIL a publikovat jeden binární senzor
+        connectivity na jednotku C-Bus z OnlineStatus. Ve výchozím stavu vypnuto.
+      uk: >-
+        Опитувати TREEXMLDETAIL C-Gate і публікувати один бінарний сенсор
+        connectivity на модуль C-Bus з OnlineStatus. За замовчуванням вимкнено.
+  ha_unit_online_status_interval_sec:
+    name:
+      en: Unit OnlineStatus Interval (seconds)
+      de: Unit-OnlineStatus-Intervall (Sekunden)
+      es: Intervalo de OnlineStatus de unidades (segundos)
+      fr: Intervalle OnlineStatus des unités (secondes)
+      it: Intervallo OnlineStatus unità (secondi)
+      nl: Unit OnlineStatus-interval (seconden)
+      pt: Intervalo de OnlineStatus das unidades (segundos)
+      ru: Интервал OnlineStatus модулей (секунды)
+      zh: 单元 OnlineStatus 间隔（秒）
+      ja: ユニット OnlineStatus 間隔（秒）
+      ko: 유닛 OnlineStatus 간격 (초)
+      pl: Interwał OnlineStatus jednostek (sekundy)
+      sv: Intervall för enheters OnlineStatus (sekunder)
+      no: Intervall for enheters OnlineStatus (sekunder)
+      da: Interval for enheders OnlineStatus (sekunder)
+      cs: Interval OnlineStatus jednotek (sekundy)
+      uk: Інтервал OnlineStatus модулів (секунди)
+    description:
+      en: >-
+        How often unit OnlineStatus is refreshed. Default: 60.
+      de: >-
+        Wie oft der Unit-OnlineStatus aktualisiert wird. Standard: 60.
+      es: >-
+        Con qué frecuencia se actualiza el OnlineStatus de las unidades.
+        Predeterminado: 60.
+      fr: >-
+        Fréquence de rafraîchissement de l'OnlineStatus des unités. Par défaut : 60.
+      it: >-
+        Con quale frequenza viene aggiornato l'OnlineStatus delle unità.
+        Predefinito: 60.
+      nl: >-
+        Hoe vaak de unit OnlineStatus wordt vernieuwd. Standaard: 60.
+      pt: >-
+        Com que frequência o OnlineStatus das unidades é atualizado.
+        Predefinido: 60.
+      ru: >-
+        Как часто обновляется OnlineStatus модулей. По умолчанию: 60.
+      zh: >-
+        单元 OnlineStatus 的刷新频率。默认：60。
+      ja: >-
+        ユニット OnlineStatus の更新頻度。デフォルト：60。
+      ko: >-
+        유닛 OnlineStatus가 새로 고침되는 빈도. 기본값: 60.
+      pl: >-
+        Jak często odświeżany jest OnlineStatus jednostek. Domyślnie: 60.
+      sv: >-
+        Hur ofta enheters OnlineStatus uppdateras. Standard: 60.
+      no: >-
+        Hvor ofte enheters OnlineStatus oppdateres. Standard: 60.
+      da: >-
+        Hvor ofte enheders OnlineStatus opdateres. Standard: 60.
+      cs: >-
+        Jak často se aktualizuje OnlineStatus jednotek. Výchozí: 60.
+      uk: >-
+        Як часто оновлюється OnlineStatus модулів. За замовчуванням: 60.
   cni_offline_notification:
     name:
       en: CNI Offline Notification

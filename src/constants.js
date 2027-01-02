@@ -41,6 +41,7 @@ const CGATE_CMD_TERMINATERAMP = 'TERMINATERAMP';  // Stop an in-progress ramp op
 const CGATE_CMD_TRIGGER_EVENT = 'TRIGGER EVENT';  // Trigger Control action selector (C-Gate §4.5.214)
 const CGATE_CMD_GET = 'GET';
 const CGATE_CMD_TREEXML = 'TREEXML';
+const CGATE_CMD_TREEXMLDETAIL = 'TREEXMLDETAIL';
 // Event-mode opting the command session into level-6 events — needed to
 // receive the "762 Network sync ok" async event, which is level 6 and thus
 // absent from the default e+s0c0 stream (C-Gate manual §4.5.83; issue #25).
@@ -269,6 +270,7 @@ module.exports = {
     CGATE_CMD_TRIGGER_EVENT,
     CGATE_CMD_GET,
     CGATE_CMD_TREEXML,
+    CGATE_CMD_TREEXMLDETAIL,
     CGATE_CMD_EVENT_MODE_L6,
     CGATE_CMD_LOGIN,
     CGATE_PARAM_LEVEL,
